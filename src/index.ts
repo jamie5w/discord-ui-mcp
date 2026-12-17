@@ -110,7 +110,9 @@ const renderOptionsShape = {
   reveal_spoilers: z.boolean().optional().describe("Show spoiler contents instead of hiding them."),
   context: z
     .object({
-      users: z.record(z.string(), z.object({ name: z.string(), color: z.union([z.string(), z.number()]).optional() })).optional(),
+      users: z
+        .record(z.string(), z.object({ name: z.string(), color: z.union([z.string(), z.number()]).optional(), avatar_url: z.string().optional().describe("Shown in select menu default values") }))
+        .optional(),
       roles: z.record(z.string(), z.object({ name: z.string(), color: z.union([z.string(), z.number()]).optional() })).optional(),
       channels: z.record(z.string(), z.object({ name: z.string() })).optional(),
       emojis: z.record(z.string(), z.string()).optional().describe("Custom emoji image URL overrides by emoji ID."),

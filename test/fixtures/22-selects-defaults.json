@@ -1,0 +1,17 @@
+{
+  "description": "Auto-populated selects with default values, and a long placeholder",
+  "message": {
+    "content": "Selects with default values",
+    "components": [
+      { "type": 1, "components": [ { "type": 7, "custom_id": "m_none" } ] },
+      { "type": 1, "components": [
+        { "type": 5, "custom_id": "u_def", "max_values": 3, "default_values": [ { "id": "{{USER}}", "type": "user" }, { "id": "{{BOT}}", "type": "user" } ] }
+      ]},
+      { "type": 1, "components": [ { "type": 6, "custom_id": "r_def", "default_values": [ { "id": "{{ROLE}}", "type": "role" } ] } ] },
+      { "type": 1, "components": [ { "type": 8, "custom_id": "c_def", "default_values": [ { "id": "{{CHANNEL}}", "type": "channel" } ] } ] },
+      { "type": 1, "components": [
+        { "type": 3, "custom_id": "s_long", "placeholder": "A very long placeholder that keeps going well past the width of the select menu", "options": [ { "label": "A", "value": "a" } ] }
+      ]}
+    ]
+  }
+}

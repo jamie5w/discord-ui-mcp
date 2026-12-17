@@ -10,7 +10,7 @@ It renders with Chromium, the engine Discord itself runs on, using Discord's own
 - **Interactions:** the "*user* used /command" line on slash command replies, ephemeral messages ("Only you can see this • Dismiss message"), and the highlight on messages that mention the viewer (which also wins on an ephemeral reply that mentions you, as in Discord).
 - **Markdown:** headings, `-#` subtext, bold/italic/underline/strikethrough, spoilers, inline code, code blocks with syntax highlighting, quotes (`>` and `>>>`), lists, masked links, URLs, user mentions, role mentions in the role's colour, channel mentions, `@everyone`, slash command mentions, `<t:…>` timestamps, unicode and custom emoji (including jumbo emoji).
 - **Embeds:** colour bar, author, title, description, inline and full-width fields, thumbnail, image, footer and timestamp, and Discord's merging of same-URL embeds into a 4-image gallery.
-- **Legacy components:** action rows, all button styles (with emoji, link icon, disabled), string selects (placeholder or selected options) and user/role/mentionable/channel selects.
+- **Legacy components:** action rows, all button styles (with emoji, link icon, disabled), string selects (placeholder, the selected option, or tags for several) and user/role/mentionable/channel selects, including `default_values` (an inline value with a clear button, or removable pills when `max_values` is over 1).
 - **Components V2:** containers (accent colour), text displays, sections with button or thumbnail accessories, media galleries (every 1–10 item layout), separators (both spacings, with or without a divider) and files.
 - **Themes:** Discord's Dark, Ash, Onyx and Light themes, all 22 Nitro colour themes plus the limited-time Vice City theme (gradient backgrounds included), or a custom theme that overrides any colour token.
 
@@ -63,7 +63,7 @@ Per message you can also pass `mentioned` (the viewer is mentioned, so the messa
 
 Render options: `theme`, `width` (default 800), `scale` (pixel ratio), `padding`, `transparent`, `locale` (default `en-US`), `time_zone` (default `UTC`), `now`, `reveal_spoilers`, `context` and `output_path`.
 
-`context` supplies what Discord would look up: names for `<@user>`, `<@&role>` (with colour) and `<#channel>` mentions, custom emoji URLs, and URLs (or data URLs) for `attachment://` files.
+`context` supplies what Discord would look up: names for `<@user>`, `<@&role>` (with colour) and `<#channel>` mentions (also used for select `default_values`, where a user can have an `avatar_url`), custom emoji URLs, and URLs (or data URLs) for `attachment://` files.
 
 ### Example
 

@@ -1,0 +1,17 @@
+{
+  "description": "Multi-value role, channel and mentionable selects, and a single-value user select",
+  "message": {
+    "content": "Select pills",
+    "components": [
+      { "type": 1, "components": [ { "type": 5, "custom_id": "u_one", "default_values": [ { "id": "{{USER}}", "type": "user" } ] } ] },
+      { "type": 1, "components": [ { "type": 6, "custom_id": "r_multi", "max_values": 2, "default_values": [ { "id": "{{ROLE}}", "type": "role" } ] } ] },
+      { "type": 1, "components": [ { "type": 8, "custom_id": "c_multi", "max_values": 2, "default_values": [ { "id": "{{CHANNEL}}", "type": "channel" } ] } ] },
+      { "type": 1, "components": [
+        { "type": 7, "custom_id": "m_multi", "max_values": 3, "default_values": [ { "id": "{{USER}}", "type": "user" }, { "id": "{{ROLE}}", "type": "role" } ] }
+      ]},
+      { "type": 1, "components": [
+        { "type": 3, "custom_id": "s_multi_one", "max_values": 2, "options": [ { "label": "Only one default", "value": "a", "default": true }, { "label": "B", "value": "b" } ] }
+      ]}
+    ]
+  }
+}

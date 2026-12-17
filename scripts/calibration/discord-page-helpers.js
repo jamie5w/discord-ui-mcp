@@ -167,6 +167,7 @@
       ["select-fg", select, "color"],
       ["select-placeholder", q("07-selects", 'span[class*="placeholder"]'), "color"],
       ["input-placeholder", q("07-selects", "input"), "color", "::placeholder"],
+      ["select-chip-bg", q("21-selects-no-placeholder", '[class*="optionTag"]'), "background-color"],
       ["container-bg", container, "background-color"],
       ["container-border", container, "border-top-color"],
       ["divider", q("08-v2-showcase", '[class*="divider"]'), "border-bottom-color"],

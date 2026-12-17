@@ -3,6 +3,7 @@
  * for comparing with measurements taken from the Discord client.
  *
  * Usage: npx tsx scripts/measure.ts <fixture-name> <selector> [selector...]
+ * STYLES=display,lineHeight also prints those computed styles for each element.
  */
 import { buildHtml } from "../src/render/index.js";
 import { getBrowser, closeBrowser } from "../src/render/browser.js";
@@ -21,6 +22,7 @@ await page.evaluate("document.fonts.ready");
 await page.evaluate("window.__layout && window.__layout()");
 const out = await page.evaluate(`(() => {
   const sels = ${JSON.stringify(selectors)};
+  const styles = ${JSON.stringify((process.env.STYLES ?? "").split(",").filter(Boolean))};
   const li = document.querySelector(".messages > li");
   const R = li.getBoundingClientRect();
   const r1 = (n) => Math.round(n * 10) / 10;
@@ -29,6 +31,7 @@ const out = await page.evaluate(`(() => {
     document.querySelectorAll(s).forEach((el, i) => {
       const r = el.getBoundingClientRect();
       lines.push(s + "[" + i + "] [" + r1(r.x - R.x) + "," + r1(r.y - R.y) + " " + r1(r.width) + "x" + r1(r.height) + "] " + (el.textContent || "").trim().slice(0, 30));
+      if (styles.length) lines.push("    " + styles.map((p) => p + ":" + getComputedStyle(el)[p]).join(" "));
     });
   }
   return lines.join("\\n");

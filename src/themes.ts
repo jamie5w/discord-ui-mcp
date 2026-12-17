@@ -65,6 +65,7 @@ export const TOKEN_DESCRIPTIONS = {
   "ephemeral-bar": "Left bar of an ephemeral message",
   "command-bg": "Command name chip in the \"used /command\" line",
   "command-fg": "Command name chip text",
+  "select-chip-bg": "Chosen-value tags and pills in multi-select menus",
 } as const;
 
 export type ThemeToken = keyof typeof TOKEN_DESCRIPTIONS;
@@ -128,6 +129,7 @@ const TABLE: Record<ThemeToken, [string, string, string, string]> = {
   "ephemeral-bar": ["#5865f2", "#5865f2", "#5865f2", "#5865f2"],
   "command-bg": ["#5865f23d", "#5865f23d", "#5865f23d", "#5865f23d"],
   "command-fg": ["#76aff6", "#4d96ee", "#2781e7", "#006dd4"],
+  "select-chip-bg": ["#36373e", "#202024", "#000000", "#fbfbfb"],
 };
 
 export const BUILTIN_THEMES = ["dark", "ash", "onyx", "light"] as const;

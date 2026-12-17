@@ -165,7 +165,7 @@ export interface Author {
 }
 
 export interface MentionContext {
-  users?: Record<string, { name: string; color?: string | number }>;
+  users?: Record<string, { name: string; color?: string | number; avatar_url?: string }>;
   roles?: Record<string, { name: string; color?: string | number }>;
   channels?: Record<string, { name: string }>;
   /** Custom emoji image overrides by emoji ID. */

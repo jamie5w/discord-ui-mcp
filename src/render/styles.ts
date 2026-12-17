@@ -190,6 +190,28 @@ img.emoji{display:inline;width:1.375em;height:1.375em;vertical-align:bottom;obje
 .select.searchable .search-placeholder{color:var(--input-placeholder);font-weight:400;line-height:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .select.searchable .icons{grid-column:2;grid-row:1;margin-right:8px}
 .select.searchable .icons svg{position:relative;top:-1.5px}
+.select.searchable .icons svg.clear{top:0;width:16px;height:16px}
+.select .tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.select .tag{display:flex;box-sizing:border-box;height:32px;padding:6px 8px;border-radius:3px;background:var(--select-chip-bg);color:var(--text-strong);align-items:center;line-height:20px}
+.select .tag img{width:16px;height:16px;margin-right:8px;object-fit:contain;flex:0 0 auto}
+.select.searchable.has-value .search{padding-right:62px}
+.select.searchable .value{display:flex;gap:8px;align-items:center;min-width:0}
+.select.searchable .value-icon{display:flex;width:24px;height:24px;flex:0 0 auto}
+.select.searchable .value-text{color:var(--text-default);font-weight:400;line-height:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.select-avatar{display:block;border-radius:50%;object-fit:cover}
+.select.searchable.multi .search{display:block;padding:0 42px 6px 6px;line-height:16px}
+.select .pills-value{display:block;overflow:hidden}
+.select .pills{display:inline;margin:0;padding:0;list-style:none}
+.select .pill-item{display:inline-flex;margin:4px 6px 0 0;align-items:center;vertical-align:baseline}
+.select .pill-btn{display:flex;margin:0;padding:0;border:0;border-radius:8px;background:none;color:inherit;font:inherit;line-height:18px;align-items:center;justify-content:center}
+.select .pill{display:grid;box-sizing:border-box;height:30px;padding:4px 8px;border:1px solid var(--btn-secondary-border);border-radius:4px;background:var(--select-chip-bg);color:var(--text-strong);font-size:14px;font-weight:500;line-height:20px;grid-template-areas:"prefix content remove";grid-template-rows:20px;align-items:center;white-space:nowrap}
+.select .pill-name{grid-area:content}
+.select .pill-prefix{grid-area:prefix;display:block;width:16px;height:16px;margin-right:8px;line-height:20px}
+.select .pill-icon{display:flex;width:16px;height:16px}
+.select .pill-icon svg{width:16px;height:16px}
+.select.searchable .value-icon svg{width:24px;height:24px}
+.select .pill-remove{grid-area:remove;width:16px;height:16px;margin-left:8px;color:var(--select-placeholder)}
+.select .pills-input{display:inline-block;box-sizing:border-box;width:56.0625px;height:32px;margin:4px 0 0 4px;padding:0;border:0;background:none;font-family:inherit;font-size:16px;font-weight:400;line-height:normal;opacity:0;vertical-align:baseline}
 
 /* ---------- components v2 ---------- */
 .v2{display:flex;flex-direction:column;gap:8px;width:fit-content;max-width:min(600px,100%);align-items:stretch}
