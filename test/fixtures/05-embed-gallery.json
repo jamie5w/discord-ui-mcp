@@ -1,0 +1,11 @@
+{
+  "description": "Four embeds sharing a URL merge into one image gallery",
+  "message": {
+    "embeds": [
+      { "url": "https://example.com/gallery", "title": "Gallery embed", "description": "Four images merged", "color": 5763719, "image": { "url": "https://picsum.photos/id/1011/600/400.jpg" } },
+      { "url": "https://example.com/gallery", "image": { "url": "https://picsum.photos/id/1012/600/400.jpg" } },
+      { "url": "https://example.com/gallery", "image": { "url": "https://picsum.photos/id/1013/600/400.jpg" } },
+      { "url": "https://example.com/gallery", "image": { "url": "https://picsum.photos/id/1014/600/400.jpg" } }
+    ]
+  }
+}

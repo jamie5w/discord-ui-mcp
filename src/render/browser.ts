@@ -1,0 +1,91 @@
+import { chromium, type Browser } from "playwright-core";
+
+let browserPromise: Promise<Browser> | undefined;
+
+/**
+ * Launches Chromium once and reuses it. Tries, in order:
+ *   1. DISCORD_VISUALISER_CHROME (path to a Chrome/Chromium executable)
+ *   2. installed Google Chrome, 3. installed Microsoft Edge,
+ *   4. Playwright's own Chromium (`npx playwright install chromium`).
+ * Discord's desktop and web clients run on Chromium, so text shaping and
+ * layout match it exactly.
+ */
+export function getBrowser(): Promise<Browser> {
+  browserPromise ??= launch().catch((err) => {
+    browserPromise = undefined;
+    throw err;
+  });
+  return browserPromise;
+}
+
+async function launch(): Promise<Browser> {
+  const args = ["--hide-scrollbars"];
+  const errors: string[] = [];
+  const exe = process.env.DISCORD_VISUALISER_CHROME;
+  const attempts: (() => Promise<Browser>)[] = [
+    ...(exe ? [() => chromium.launch({ executablePath: exe, args })] : []),
+    () => chromium.launch({ channel: "chrome", args }),
+    () => chromium.launch({ channel: "msedge", args }),
+    () => chromium.launch({ args }),
+  ];
+  for (const attempt of attempts) {
+    try {
+      const b = await attempt();
+      b.on("disconnected", () => (browserPromise = undefined));
+      return b;
+    } catch (err) {
+      errors.push((err as Error).message.split("\n")[0]);
+    }
+  }
+  throw new Error(
+    "Could not start a Chromium browser. Install Google Chrome or Microsoft Edge, set DISCORD_VISUALISER_CHROME to a Chromium executable, " +
+      "or run `npx playwright install chromium`.\n" +
+      errors.join("\n"),
+  );
+}
+
+export async function closeBrowser(): Promise<void> {
+  const b = await browserPromise?.catch(() => undefined);
+  browserPromise = undefined;
+  await b?.close();
+}
+
+export interface ScreenshotOptions {
+  width: number;
+  scale: number;
+  timeoutMs: number;
+}
+
+export interface ScreenshotResult {
+  png: Buffer;
+  width: number;
+  height: number;
+  /** Images that failed to load. */
+  failedImages: string[];
+}
+
+export async function screenshotHtml(html: string, opts: ScreenshotOptions): Promise<ScreenshotResult> {
+  const browser = await getBrowser();
+  const context = await browser.newContext({
+    viewport: { width: opts.width, height: 600 },
+    deviceScaleFactor: opts.scale,
+    reducedMotion: "reduce",
+  });
+  try {
+    const page = await context.newPage();
+    await page.setContent(html, { waitUntil: "load", timeout: opts.timeoutMs });
+    await page.evaluate(() => document.fonts.ready);
+    const failedImages = await page.evaluate(() =>
+      Array.from(document.images)
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.src.slice(0, 200)),
+    );
+    await page.evaluate(() => (window as unknown as { __layout?: () => void }).__layout?.());
+    const root = page.locator("#root");
+    const box = await root.boundingBox();
+    const png = await root.screenshot({ type: "png", animations: "disabled", timeout: opts.timeoutMs });
+    return { png, width: Math.round(box?.width ?? opts.width), height: Math.round(box?.height ?? 0), failedImages };
+  } finally {
+    await context.close();
+  }
+}

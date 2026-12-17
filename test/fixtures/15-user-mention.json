@@ -1,0 +1,12 @@
+{
+  "description": "A direct user mention of the viewer, so Discord highlights the message",
+  "message": {
+    "content": "Hey <@{{USER}}>, this mentions you directly.",
+    "allowed_mentions": {
+      "users": [
+        "{{USER}}"
+      ]
+    }
+  },
+  "mentioned": true
+}

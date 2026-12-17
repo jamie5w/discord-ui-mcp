@@ -1,0 +1,22 @@
+{
+  "description": "Components V2 file component and attachment media",
+  "files": [
+    { "name": "notes.txt", "path": "assets/notes.txt" },
+    { "name": "checker.png", "path": "assets/checker.png" }
+  ],
+  "message": {
+    "flags": 32768,
+    "attachments": [
+      { "id": 0, "filename": "notes.txt" },
+      { "id": 1, "filename": "checker.png" }
+    ],
+    "components": [
+      { "type": 17, "components": [
+        { "type": 10, "content": "A file inside a container" },
+        { "type": 13, "file": { "url": "attachment://notes.txt" } },
+        { "type": 12, "items": [ { "media": { "url": "attachment://checker.png" }, "description": "Checker" } ] }
+      ]},
+      { "type": 13, "file": { "url": "attachment://notes.txt" } }
+    ]
+  }
+}

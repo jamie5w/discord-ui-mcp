@@ -1,0 +1,16 @@
+{
+  "description": "Attachments: one image and one file, with reactions, edited later",
+  "files": [
+    { "name": "gradient.png", "path": "assets/gradient.png" },
+    { "name": "notes.txt", "path": "assets/notes.txt" }
+  ],
+  "reactions": ["👍", "🎉"],
+  "edit": { "content": "Attachments (edited)" },
+  "message": {
+    "content": "Attachments",
+    "attachments": [
+      { "id": 0, "filename": "gradient.png" },
+      { "id": 1, "filename": "notes.txt" }
+    ]
+  }
+}

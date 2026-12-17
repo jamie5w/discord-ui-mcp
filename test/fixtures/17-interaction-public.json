@@ -1,0 +1,14 @@
+{
+  "description": "A public reply to a slash command, with the 'used /command' line",
+  "interaction": {
+    "name": "vis-public",
+    "user": {
+      "name": "elyxirbot",
+      "id": "{{USER}}",
+      "color": 15277667
+    }
+  },
+  "message": {
+    "content": "A public reply to a slash command."
+  }
+}

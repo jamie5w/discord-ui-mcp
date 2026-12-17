@@ -1,0 +1,21 @@
+{
+  "description": "Legacy action rows: every button style, emoji, disabled",
+  "message": {
+    "content": "Buttons",
+    "components": [
+      { "type": 1, "components": [
+        { "type": 2, "style": 1, "label": "Primary", "custom_id": "p" },
+        { "type": 2, "style": 2, "label": "Secondary", "custom_id": "s" },
+        { "type": 2, "style": 3, "label": "Success", "custom_id": "ok" },
+        { "type": 2, "style": 4, "label": "Danger", "custom_id": "d" },
+        { "type": 2, "style": 5, "label": "Link", "url": "https://discord.com" }
+      ]},
+      { "type": 1, "components": [
+        { "type": 2, "style": 1, "label": "With emoji", "emoji": { "name": "🔥" }, "custom_id": "e1" },
+        { "type": 2, "style": 2, "emoji": { "name": "👍" }, "custom_id": "e2" },
+        { "type": 2, "style": 1, "label": "Disabled", "custom_id": "x", "disabled": true },
+        { "type": 2, "style": 5, "label": "Disabled link", "url": "https://discord.com", "disabled": true }
+      ]}
+    ]
+  }
+}

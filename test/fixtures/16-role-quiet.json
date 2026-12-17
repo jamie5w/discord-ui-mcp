@@ -1,0 +1,6 @@
+{
+  "description": "A role mention that does not ping, showing only the role colour",
+  "message": {
+    "content": "A role mention without a ping: <@&{{ROLE}}> and a user <@{{USER}}>."
+  }
+}

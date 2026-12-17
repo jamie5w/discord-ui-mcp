@@ -1,0 +1,253 @@
+{
+  "description": "Media gallery layouts for 6-10 items",
+  "message": {
+    "flags": 32768,
+    "components": [
+      {
+        "type": 10,
+        "content": "-# 6 items"
+      },
+      {
+        "type": 12,
+        "items": [
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1018/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1019/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1020/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1021/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1022/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1023/800/600.jpg"
+            }
+          }
+        ]
+      },
+      {
+        "type": 10,
+        "content": "-# 7 items"
+      },
+      {
+        "type": 12,
+        "items": [
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1018/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1019/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1020/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1021/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1022/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1023/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1024/800/600.jpg"
+            }
+          }
+        ]
+      },
+      {
+        "type": 10,
+        "content": "-# 8 items"
+      },
+      {
+        "type": 12,
+        "items": [
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1018/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1019/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1020/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1021/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1022/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1023/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1024/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1026/800/600.jpg"
+            }
+          }
+        ]
+      },
+      {
+        "type": 10,
+        "content": "-# 9 items"
+      },
+      {
+        "type": 12,
+        "items": [
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1018/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1019/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1020/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1021/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1022/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1023/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1024/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1026/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1027/800/600.jpg"
+            }
+          }
+        ]
+      },
+      {
+        "type": 10,
+        "content": "-# 10 items"
+      },
+      {
+        "type": 12,
+        "items": [
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1018/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1019/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1020/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1021/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1022/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1023/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1024/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1026/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1027/800/600.jpg"
+            }
+          },
+          {
+            "media": {
+              "url": "https://picsum.photos/id/1028/800/600.jpg"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

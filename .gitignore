@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+
+# Discord's proprietary fonts must never be committed.
+fonts/
+*.woff2
+*.woff
+*.ttf
+*.otf
+out/
+*.log

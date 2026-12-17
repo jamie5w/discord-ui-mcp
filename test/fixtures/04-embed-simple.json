@@ -1,0 +1,9 @@
+{
+  "description": "Minimal embeds: description only, title only, no colour",
+  "message": {
+    "embeds": [
+      { "description": "A description-only embed with the default colour bar." },
+      { "title": "A title-only embed", "color": 15548997 }
+    ]
+  }
+}

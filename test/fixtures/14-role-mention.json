@@ -1,0 +1,12 @@
+{
+  "description": "A role mention that pings a role the viewer has, so Discord highlights the message",
+  "message": {
+    "content": "Heads up <@&{{ROLE}}>, this pings a role you have.",
+    "allowed_mentions": {
+      "roles": [
+        "{{ROLE}}"
+      ]
+    }
+  },
+  "mentioned": true
+}

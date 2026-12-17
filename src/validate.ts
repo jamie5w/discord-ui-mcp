@@ -1,0 +1,252 @@
+/**
+ * Checks a message payload against Discord's API limits, so tools learn what
+ * Discord would reject before sending it. Errors are things Discord rejects;
+ * warnings are things that are allowed but probably not intended.
+ */
+import { ComponentType, ButtonStyle, MessageFlags, type Component, type MessagePayload, type Embed } from "./types.js";
+
+export interface Issue {
+  path: string;
+  message: string;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  errors: Issue[];
+  warnings: Issue[];
+}
+
+const SELECT_TYPES = new Set<number>([
+  ComponentType.StringSelect,
+  ComponentType.UserSelect,
+  ComponentType.RoleSelect,
+  ComponentType.MentionableSelect,
+  ComponentType.ChannelSelect,
+]);
+
+const V2_TOP_LEVEL = new Set<number>([
+  ComponentType.ActionRow,
+  ComponentType.Section,
+  ComponentType.TextDisplay,
+  ComponentType.MediaGallery,
+  ComponentType.File,
+  ComponentType.Separator,
+  ComponentType.Container,
+]);
+
+const V2_IN_CONTAINER = new Set<number>([
+  ComponentType.ActionRow,
+  ComponentType.Section,
+  ComponentType.TextDisplay,
+  ComponentType.MediaGallery,
+  ComponentType.File,
+  ComponentType.Separator,
+]);
+
+export function validateMessage(msg: MessagePayload): ValidationResult {
+  const errors: Issue[] = [];
+  const warnings: Issue[] = [];
+  const err = (path: string, message: string) => errors.push({ path, message });
+  const warn = (path: string, message: string) => warnings.push({ path, message });
+  const len = (s: unknown) => (typeof s === "string" ? [...s].length : 0);
+
+  const flags = msg.flags ?? 0;
+  const isV2 = (flags & MessageFlags.IsComponentsV2) !== 0;
+
+  if (isV2) {
+    if (msg.content) err("content", "content cannot be used with the IS_COMPONENTS_V2 flag; use a Text Display component.");
+    if (msg.embeds?.length) err("embeds", "embeds cannot be used with the IS_COMPONENTS_V2 flag.");
+    if ((msg as { poll?: unknown }).poll) err("poll", "polls cannot be used with the IS_COMPONENTS_V2 flag.");
+  } else {
+    if (len(msg.content) > 2000) err("content", `content is ${len(msg.content)} characters; the limit is 2000.`);
+    const hasAnything = !!msg.content || !!msg.embeds?.length || !!msg.components?.length || !!msg.attachments?.length;
+    if (!hasAnything) err("", "A message needs content, embeds, components or attachments.");
+  }
+
+  // ----- embeds
+  if (msg.embeds) {
+    if (msg.embeds.length > 10) err("embeds", `${msg.embeds.length} embeds; the limit is 10.`);
+    let total = 0;
+    msg.embeds.forEach((e: Embed, i) => {
+      const p = `embeds[${i}]`;
+      const check = (field: string, value: unknown, max: number) => {
+        const n = len(value);
+        total += n;
+        if (n > max) err(`${p}.${field}`, `${field} is ${n} characters; the limit is ${max}.`);
+      };
+      check("title", e.title, 256);
+      check("description", e.description, 4096);
+      check("author.name", e.author?.name, 256);
+      check("footer.text", e.footer?.text, 2048);
+      if (e.fields) {
+        if (e.fields.length > 25) err(`${p}.fields`, `${e.fields.length} fields; the limit is 25.`);
+        e.fields.forEach((f, j) => {
+          check(`fields[${j}].name`, f.name, 256);
+          check(`fields[${j}].value`, f.value, 1024);
+          if (!f.name) err(`${p}.fields[${j}].name`, "Field name is required and cannot be empty.");
+          if (!f.value) err(`${p}.fields[${j}].value`, "Field value is required and cannot be empty.");
+        });
+      }
+      if (e.color !== undefined && e.color !== null && (e.color < 0 || e.color > 0xffffff)) err(`${p}.color`, "color must be between 0 and 16777215.");
+      if (e.timestamp && Number.isNaN(Date.parse(e.timestamp))) err(`${p}.timestamp`, "timestamp must be an ISO 8601 date.");
+      const empty = !e.title && !e.description && !e.fields?.length && !e.image && !e.thumbnail && !e.author && !e.footer;
+      if (empty) warn(p, "Embed has no visible content.");
+    });
+    if (total > 6000) err("embeds", `Embeds contain ${total} characters in total; the limit is 6000.`);
+  }
+
+  // ----- components
+  const comps = msg.components ?? [];
+  let count = 0;
+  let textChars = 0;
+
+  const checkButton = (c: Component, p: string) => {
+    if (c.style === undefined || c.style < 1 || c.style > 6) err(`${p}.style`, "Button style must be 1-6.");
+    if (len(c.label) > 80) err(`${p}.label`, `label is ${len(c.label)} characters; the limit is 80.`);
+    if (c.style === ButtonStyle.Link) {
+      if (!c.url) err(`${p}.url`, "Link buttons need a url.");
+      if (c.custom_id) err(`${p}.custom_id`, "Link buttons cannot have a custom_id.");
+      if (c.url && len(c.url) > 512) err(`${p}.url`, "url is longer than 512 characters.");
+    } else if (c.style === ButtonStyle.Premium) {
+      if (!c.sku_id) err(`${p}.sku_id`, "Premium buttons need a sku_id.");
+      if (c.label || c.emoji || c.custom_id || c.url) err(p, "Premium buttons cannot have label, emoji, custom_id or url.");
+    } else {
+      if (!c.custom_id) err(`${p}.custom_id`, "Buttons other than link and premium need a custom_id.");
+      if (c.url) err(`${p}.url`, "Only link buttons can have a url.");
+    }
+    if (c.style !== ButtonStyle.Premium && !c.label && !c.emoji) err(p, "Buttons need a label or an emoji.");
+    if (len(c.custom_id) > 100) err(`${p}.custom_id`, "custom_id is longer than 100 characters.");
+  };
+
+  const checkSelect = (c: Component, p: string) => {
+    if (!c.custom_id) err(`${p}.custom_id`, "Select menus need a custom_id.");
+    if (len(c.custom_id) > 100) err(`${p}.custom_id`, "custom_id is longer than 100 characters.");
+    if (len(c.placeholder) > 150) err(`${p}.placeholder`, "placeholder is longer than 150 characters.");
+    const min = c.min_values ?? 1;
+    const max = c.max_values ?? 1;
+    if (min < 0 || min > 25) err(`${p}.min_values`, "min_values must be 0-25.");
+    if (max < 1 || max > 25) err(`${p}.max_values`, "max_values must be 1-25.");
+    if (min > max) err(p, "min_values cannot be greater than max_values.");
+    if (c.type === ComponentType.StringSelect) {
+      const opts = c.options ?? [];
+      if (opts.length < 1 || opts.length > 25) err(`${p}.options`, `String selects need 1-25 options (got ${opts.length}).`);
+      if (max > opts.length && opts.length) err(`${p}.max_values`, "max_values cannot exceed the number of options.");
+      const values = new Set<string>();
+      opts.forEach((o, i) => {
+        if (!o.label || len(o.label) > 100) err(`${p}.options[${i}].label`, "Option label must be 1-100 characters.");
+        if (!o.value || len(o.value) > 100) err(`${p}.options[${i}].value`, "Option value must be 1-100 characters.");
+        if (len(o.description) > 100) err(`${p}.options[${i}].description`, "Option description is longer than 100 characters.");
+        if (values.has(o.value)) err(`${p}.options[${i}].value`, `Duplicate option value "${o.value}".`);
+        values.add(o.value);
+      });
+      const defaults = opts.filter((o) => o.default).length;
+      if (defaults > max) err(`${p}.options`, "More options are marked default than max_values allows.");
+    } else if (c.options) {
+      err(`${p}.options`, "Only string selects (type 3) have options.");
+    }
+  };
+
+  const checkActionRow = (row: Component, p: string) => {
+    const kids = row.components ?? [];
+    if (!kids.length) err(`${p}.components`, "Action rows need at least one component.");
+    const buttons = kids.filter((k) => k.type === ComponentType.Button).length;
+    const selects = kids.filter((k) => SELECT_TYPES.has(k.type)).length;
+    if (buttons > 5) err(`${p}.components`, `${buttons} buttons in one row; the limit is 5.`);
+    if (selects > 1) err(`${p}.components`, "An action row can hold only one select menu.");
+    if (selects && buttons) err(`${p}.components`, "An action row cannot mix buttons and a select menu.");
+    kids.forEach((k, i) => {
+      count++;
+      const kp = `${p}.components[${i}]`;
+      if (k.type === ComponentType.Button) checkButton(k, kp);
+      else if (SELECT_TYPES.has(k.type)) checkSelect(k, kp);
+      else if (k.type === ComponentType.TextInput) err(kp, "Text inputs can only be used in modals.");
+      else err(kp, `Component type ${k.type} cannot be placed in an action row.`);
+    });
+  };
+
+  const checkV2 = (c: Component, p: string, inContainer: boolean) => {
+    count++;
+    const allowed = inContainer ? V2_IN_CONTAINER : V2_TOP_LEVEL;
+    if (!allowed.has(c.type)) {
+      err(p, `Component type ${c.type} is not allowed ${inContainer ? "inside a container" : "at the top level"}.`);
+      return;
+    }
+    switch (c.type) {
+      case ComponentType.ActionRow:
+        checkActionRow(c, p);
+        break;
+      case ComponentType.TextDisplay:
+        if (!c.content) err(`${p}.content`, "Text displays need content.");
+        textChars += len(c.content);
+        break;
+      case ComponentType.Section: {
+        const kids = c.components ?? [];
+        if (kids.length < 1 || kids.length > 3) err(`${p}.components`, `Sections need 1-3 text displays (got ${kids.length}).`);
+        kids.forEach((k, i) => {
+          count++;
+          if (k.type !== ComponentType.TextDisplay) err(`${p}.components[${i}]`, "Sections can only contain text displays.");
+          else textChars += len(k.content);
+        });
+        if (!c.accessory) err(`${p}.accessory`, "Sections need an accessory (a button or a thumbnail).");
+        else {
+          count++;
+          if (c.accessory.type === ComponentType.Button) checkButton(c.accessory, `${p}.accessory`);
+          else if (c.accessory.type === ComponentType.Thumbnail) {
+            if (!c.accessory.media?.url) err(`${p}.accessory.media.url`, "Thumbnails need media.url.");
+            if (len(c.accessory.description) > 1024) err(`${p}.accessory.description`, "description is longer than 1024 characters.");
+          } else err(`${p}.accessory`, "Section accessories must be a button or a thumbnail.");
+        }
+        break;
+      }
+      case ComponentType.MediaGallery: {
+        const items = c.items ?? [];
+        if (items.length < 1 || items.length > 10) err(`${p}.items`, `Media galleries need 1-10 items (got ${items.length}).`);
+        items.forEach((it, i) => {
+          if (!it.media?.url) err(`${p}.items[${i}].media.url`, "Gallery items need media.url.");
+          if (len(it.description) > 1024) err(`${p}.items[${i}].description`, "description is longer than 1024 characters.");
+        });
+        break;
+      }
+      case ComponentType.File:
+        if (!c.file?.url?.startsWith("attachment://")) err(`${p}.file.url`, "File components must reference an uploaded file as attachment://<filename>.");
+        break;
+      case ComponentType.Separator:
+        if (c.spacing !== undefined && c.spacing !== 1 && c.spacing !== 2) err(`${p}.spacing`, "spacing must be 1 (small) or 2 (large).");
+        break;
+      case ComponentType.Container:
+        if (!c.components?.length) err(`${p}.components`, "Containers need at least one component.");
+        (c.components ?? []).forEach((k, i) => checkV2(k, `${p}.components[${i}]`, true));
+        if (c.accent_color !== undefined && c.accent_color !== null && (c.accent_color < 0 || c.accent_color > 0xffffff))
+          err(`${p}.accent_color`, "accent_color must be between 0 and 16777215.");
+        break;
+    }
+  };
+
+  if (isV2) {
+    comps.forEach((c, i) => checkV2(c, `components[${i}]`, false));
+    if (count > 40) err("components", `The message has ${count} components in total; the limit is 40.`);
+    if (textChars > 4000) err("components", `Text displays contain ${textChars} characters in total; the limit is 4000.`);
+    if (!comps.length) err("components", "Components V2 messages need at least one component.");
+  } else if (comps.length) {
+    if (comps.length > 5) err("components", `${comps.length} action rows; the limit is 5.`);
+    comps.forEach((c, i) => {
+      const p = `components[${i}]`;
+      if (c.type === ComponentType.ActionRow) checkActionRow(c, p);
+      else if (V2_TOP_LEVEL.has(c.type))
+        err(p, `Component type ${c.type} is a Components V2 component; set flags to include IS_COMPONENTS_V2 (32768).`);
+      else err(p, "Top-level components must be action rows (type 1).");
+    });
+  }
+
+  // custom_id uniqueness
+  const ids = new Map<string, number>();
+  const walk = (c: Component) => {
+    if (c.custom_id) ids.set(c.custom_id, (ids.get(c.custom_id) ?? 0) + 1);
+    c.components?.forEach(walk);
+    if (c.accessory) walk(c.accessory);
+  };
+  comps.forEach(walk);
+  for (const [id, n] of ids) if (n > 1) err("components", `custom_id "${id}" is used ${n} times; custom_ids must be unique within a message.`);
+
+  return { valid: errors.length === 0, errors, warnings };
+}

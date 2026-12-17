@@ -1,0 +1,27 @@
+{
+  "description": "Rich embed with every field",
+  "message": {
+    "content": "Message content above an embed",
+    "embeds": [
+      {
+        "title": "Embed title that links somewhere",
+        "url": "https://discord.com/developers/docs",
+        "description": "Embed description with **bold**, *italic*, `code` and a [masked link](https://discord.com).\n> quoted line\n- a list item",
+        "color": 5793266,
+        "author": { "name": "Author Name", "url": "https://discord.com", "icon_url": "https://cdn.discordapp.com/embed/avatars/1.png" },
+        "fields": [
+          { "name": "Inline field 1", "value": "Value one", "inline": true },
+          { "name": "Inline field 2", "value": "Value two", "inline": true },
+          { "name": "Inline field 3", "value": "Value three", "inline": true },
+          { "name": "Full width field", "value": "This field is not inline, so it takes the whole row.", "inline": false },
+          { "name": "Inline field 4", "value": "Value four", "inline": true },
+          { "name": "Inline field 5", "value": "Value five", "inline": true }
+        ],
+        "thumbnail": { "url": "https://picsum.photos/id/1025/400/400.jpg" },
+        "image": { "url": "https://picsum.photos/id/1015/800/450.jpg" },
+        "footer": { "text": "Footer text", "icon_url": "https://cdn.discordapp.com/embed/avatars/2.png" },
+        "timestamp": "2025-12-06T05:46:40.000Z"
+      }
+    ]
+  }
+}

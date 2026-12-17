@@ -1,0 +1,6 @@
+{
+  "description": "Message content exercising Discord markdown",
+  "message": {
+    "content": "# Heading 1\n## Heading 2\n### Heading 3\n-# Subtext line\nPlain text with **bold**, *italic*, __underline__, ~~strike~~, ||spoiler|| and `inline code`.\n***bold italic*** and __*underline italic*__\n> Block quote line one\n> Block quote line two\n- List item one\n- List item two\n  - Nested item\n1. Numbered\n2. Second\n[Masked link](https://discord.com) and https://example.com/path\nChannel <#{{CHANNEL}}> user <@{{BOT}}> time <t:1765000000:F> date <t:1765000000:D>\nEmoji 😀 👍🏽 🎉\n```js\nconst x = 1;\nfunction hi(name) {\n  return `hello ${name}`; // greet\n}\n```"
+  }
+}

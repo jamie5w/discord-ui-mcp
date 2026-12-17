@@ -1,0 +1,10 @@
+{
+  "description": "An ephemeral slash command reply that also mentions the viewer",
+  "interaction": { "name": "vis-ephemeral-mention", "user": { "name": "elyxirbot", "id": "{{USER}}", "color": 15277667 } },
+  "mentioned": true,
+  "message": {
+    "flags": 64,
+    "content": "Hey <@{{USER}}>, this ephemeral reply mentions you.",
+    "allowed_mentions": { "users": ["{{USER}}"] }
+  }
+}
