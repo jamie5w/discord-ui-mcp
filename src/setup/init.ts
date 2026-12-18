@@ -1,5 +1,6 @@
 /** The guided installer (`init`) and the read-only health check (`doctor`). */
 import * as p from "@clack/prompts";
+import { styleText } from "node:util";
 import { fontDir } from "../fonts.js";
 import { VERSION } from "../version.js";
 import { checkBrowser, installChromium } from "./browser-check.js";
@@ -27,8 +28,14 @@ function exitIfCancelled<T>(value: T): Exclude<T, symbol> {
   return value as Exclude<T, symbol>;
 }
 
+/** A key step's heading: the title in bold, the description in grey. */
+function step(title: string, description: string): void {
+  p.log.step(`${styleText("bold", title)}\n${styleText("gray", description)}`);
+}
+
 function nodeTooOld(): boolean {
-  return Number(process.versions.node.split(".")[0]) < 20;
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  return major < 20 || (major === 20 && minor < 12);
 }
 
 export async function runInit(opts: InitOptions = {}): Promise<void> {
@@ -36,16 +43,15 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   p.intro(`discord-ui-mcp ${VERSION} setup`);
 
   if (nodeTooOld()) {
-    p.cancel(`Node.js ${process.versions.node} is too old. Install Node.js 20 or newer from https://nodejs.org and run this again.`);
+    p.cancel(`Node.js ${process.versions.node} is too old. Install Node.js 20.12 or newer from https://nodejs.org and run this again.`);
     process.exit(1);
   }
 
   // 1. Browser
-  p.log.step(
-    "Browser\n" +
-      "Why: Discord's desktop app is itself a Chromium browser. Drawing each message in Chrome or\n" +
-      "Edge is the only way to get Discord's exact layout and text wrapping. It runs hidden in the\n" +
-      "background and no window opens.",
+  step(
+    "Browser",
+    "We use the Chromium rendering engine to draw each message, mimicking the environment in which\n" +
+      "Discord messages are rendered. It runs in the background and no windows are opened.",
   );
   const s = p.spinner();
   s.start("Looking for Chrome, Edge or Chromium");
@@ -76,12 +82,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   } else if (opts.skipFonts) {
     p.log.info("Skipped Discord's fonts. Text will use a fallback font.");
   } else {
-    p.log.step(
-      "Discord's font\n" +
-        "Why: Discord's text uses its own gg sans font, and other fonts wrap lines differently.\n" +
-        "It belongs to Discord, so it can't be bundled; this downloads your own copy from\n" +
-        "discord.com. It stays on this computer.",
-    );
+    step("Discord's font", "Discord's gg sans font makes text look and wrap like Discord. It can't be bundled,\nso this downloads your own copy from discord.com.");
     const wanted = ask
       ? exitIfCancelled(await p.confirm({ message: `Download Discord's fonts to ${dir}?`, initialValue: true }))
       : true;
@@ -100,12 +101,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   }
 
   // 3. AI applications
-  p.log.step(
-    "AI applications\n" +
-      "Why: so you don't have to edit any settings by hand. This adds discord-ui-mcp directly to the\n" +
-      "AI applications you already use, so they can preview Discord messages while they build them.\n" +
-      "Only its own entry is added to each application's settings, and a .bak copy of the file is kept.",
-  );
+  step("AI tools", "This adds the MCP tool directly to the configuration of AI tools you use.");
   const mode = detectLaunchMode();
   const server = serverCommand(mode);
   const statuses = new Map<Client, ClientStatus>();
@@ -161,7 +157,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
 
   // 4. Verify
   if (browser.ok) {
-    p.log.step("Test render\nWhy: one sample message proves the browser and font work together.");
+    step("Test render", "Draws one sample message to check everything works.");
     s.start("Rendering a test message");
     try {
       const result = await renderTestImage();
@@ -190,7 +186,7 @@ export async function runDoctor(): Promise<boolean> {
   let healthy = true;
 
   if (nodeTooOld()) {
-    p.log.error(`Node.js ${process.versions.node}: needs 20 or newer.`);
+    p.log.error(`Node.js ${process.versions.node}: needs 20.12 or newer.`);
     healthy = false;
   } else {
     p.log.success(`Node.js ${process.versions.node}`);

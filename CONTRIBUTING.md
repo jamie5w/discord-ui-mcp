@@ -25,7 +25,7 @@ npm run build
 npm test
 ```
 
-You need Node.js 20+ and Chrome, Edge or Playwright's Chromium. Without the fonts the tests that measure text will not match Discord.
+You need Node.js 20.12+ and Chrome, Edge or Playwright's Chromium. Without the fonts the tests that measure text will not match Discord.
 
 | Command | What it does |
 |---|---|

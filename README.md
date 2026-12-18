@@ -2,7 +2,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/jamie5w/discord-ui-mcp?style=flat&logo=github)](https://github.com/jamie5w/discord-ui-mcp/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node.js 20.12+](https://img.shields.io/badge/node-%3E%3D20.12-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 
 AI tools are bad at Discord UI because they can't see it. This MCP server lets them preview Discord messages, embeds, components and modals as images that match the Discord client, *before* your bot sends them.
@@ -12,7 +12,7 @@ AI tools are bad at Discord UI because they can't see it. This MCP server lets t
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20 or newer. Open a terminal (PowerShell on Windows) and run:
+You need [Node.js](https://nodejs.org) 20.12 or newer. Open a terminal (PowerShell on Windows) and run:
 
 ```sh
 npx discord-ui-mcp init
@@ -20,8 +20,8 @@ npx discord-ui-mcp init
 
 The setup adds discord-ui-mcp directly into the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. It also:
 
-- **Checks for a browser.** Discord's desktop app is itself a Chromium browser, so drawing each message in Chrome or Edge is the only way to get Discord's exact layout and text wrapping. It runs hidden in the background. Windows always has Edge; if you have neither, the setup offers to download Chromium (about 100 MB).
-- **Downloads Discord's font.** Other fonts wrap text differently. Discord's gg sans can't be bundled, so the setup downloads your own copy.
+- **Checks for a browser.** We use the Chromium rendering engine to draw each message, mimicking the environment in which Discord messages are rendered. It runs in the background and no windows are opened. Windows always has Edge; if you have no Chromium browser, the setup offers to download one (about 100 MB).
+- **Downloads Discord's font.** Discord's gg sans font makes text look and wrap like Discord. It can't be bundled, so the setup downloads your own copy.
 - **Renders a test message** to check everything works.
 
 Restart your AI application and ask for Discord messages as usual. It previews them as it builds them.
