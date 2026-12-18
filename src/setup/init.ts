@@ -2,7 +2,8 @@
 import * as p from "@clack/prompts";
 import { styleText } from "node:util";
 import { fontDir } from "../fonts.js";
-import { VERSION } from "../version.js";
+import { sep } from "node:path";
+import { PACKAGE_ROOT, VERSION } from "../version.js";
 import { checkBrowser, installChromium } from "./browser-check.js";
 import { CLIENTS, detectLaunchMode, genericSnippet, serverCommand, type Client, type ClientStatus } from "./clients.js";
 import { fetchFonts, fontsInstalled } from "./fetch-fonts.js";
@@ -153,7 +154,12 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   if (!chosen.length) {
     p.note(genericSnippet(server), "Add this to your AI application's MCP settings");
   }
-  if (mode === "local") {
+  if (mode === "local" && PACKAGE_ROOT.includes(`${sep}_npx${sep}`)) {
+    p.log.info(
+      `Set up from a local package, so your AI applications will start this copy (${server.args[0]}).\n` +
+        "Once it's published, run `npx discord-ui-mcp init` again to switch to the npm version.",
+    );
+  } else if (mode === "local") {
     p.log.info(`Your AI applications will start discord-ui-mcp from this folder (${server.args[0]}), so keep it where it is.`);
   }
 

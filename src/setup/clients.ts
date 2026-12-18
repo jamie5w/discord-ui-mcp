@@ -1,5 +1,6 @@
 /** MCP clients the installer knows how to configure, and how to find their config files. */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, sep } from "node:path";
@@ -27,7 +28,28 @@ const isMac = process.platform === "darwin";
 export type LaunchMode = "npx" | "local";
 
 export function detectLaunchMode(): LaunchMode {
-  return PACKAGE_ROOT.includes(`${sep}_npx${sep}`) ? "npx" : "local";
+  if (!PACKAGE_ROOT.includes(`${sep}_npx${sep}`)) return "local";
+  // `npx -y discord-ui-mcp` in a client only works for the published package. When
+  // setup was run from a tarball or folder (`npx ./discord-ui-mcp-x.tgz init`), point
+  // clients at this copy instead, or they would ask npm for a version that isn't there.
+  return isRegistrySpec(npxSpec()) ? "npx" : "local";
+}
+
+/** How npx was asked for this package, from the package.json npx writes in its cache folder. */
+function npxSpec(): string | undefined {
+  try {
+    const manifest = JSON.parse(readFileSync(join(PACKAGE_ROOT, "..", "..", "package.json"), "utf8"));
+    const spec = manifest.dependencies?.[PACKAGE_NAME];
+    return typeof spec === "string" ? spec : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** True for a version or tag from the npm registry, false for a file, folder, git or URL source. */
+export function isRegistrySpec(spec: string | undefined): boolean {
+  if (spec === undefined) return true;
+  return !/^(file:|link:|git[+:]|github:|https?:|\.{0,2}[\\/]|[A-Za-z]:[\\/]|~)/.test(spec) && !/\.t(ar\.)?gz$/.test(spec);
 }
 
 export function serverCommand(mode: LaunchMode): ServerCommand {

@@ -82,3 +82,23 @@ describe("renamed servers", () => {
     expect(after).toContain('[mcp_servers.other]\ncommand = "x"');
   });
 });
+
+describe("isRegistrySpec", () => {
+  it("treats versions and tags as the npm registry", async () => {
+    const { isRegistrySpec } = await import("../src/setup/clients.js");
+    for (const spec of [undefined, "*", "latest", "^0.2.0", "0.2.0"]) expect(isRegistrySpec(spec)).toBe(true);
+  });
+
+  it("treats tarballs, folders, git and URLs as local sources", async () => {
+    const { isRegistrySpec } = await import("../src/setup/clients.js");
+    for (const spec of [
+      "file:../../../discord-ui-mcp-0.2.0.tgz",
+      "file:C:\\Users\\me\\discord-ui-mcp",
+      "./discord-ui-mcp-0.2.0.tgz",
+      "C:\\Users\\me\\discord-ui-mcp-0.2.0.tgz",
+      "github:jamie5w/discord-ui-mcp",
+      "git+https://github.com/jamie5w/discord-ui-mcp.git",
+      "https://example.com/discord-ui-mcp.tgz",
+    ]) expect(isRegistrySpec(spec)).toBe(false);
+  });
+});
