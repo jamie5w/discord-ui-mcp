@@ -1,6 +1,6 @@
 # discord-visualiser-mcp
 
-[![GitHub stars](https://img.shields.io/github/stars/deluxejamie/discord-visualiser-mcp?style=flat&logo=github)](https://github.com/deluxejamie/discord-visualiser-mcp/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/jamie5w/discord-visualiser-mcp?style=flat&logo=github)](https://github.com/jamie5w/discord-visualiser-mcp/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
