@@ -6,6 +6,7 @@ import { VERSION } from "../version.js";
 import { checkBrowser, installChromium } from "./browser-check.js";
 import { CLIENTS, detectLaunchMode, genericSnippet, serverCommand, type Client, type ClientStatus } from "./clients.js";
 import { fetchFonts, fontsInstalled } from "./fetch-fonts.js";
+import { pickMany } from "./pick.js";
 import { openFile, renderTestImage } from "./verify.js";
 
 const REPO = "https://github.com/jamie5w/discord-ui-mcp";
@@ -117,19 +118,18 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
     chosen = found;
   } else if (found.length) {
     const ids = exitIfCancelled(
-      await p.multiselect({
+      await pickMany({
         message: "Add discord-ui to which AI applications?",
         options: CLIENTS.map((c) => {
           const st = statuses.get(c)!;
           return {
             value: c.id,
             label: c.name,
-            hint: !st.found ? "not found" : st.configured ? "already set up, will be updated" : st.where,
+            hint: !st.found ? "not found" : st.configured ? "already set up" : undefined,
             disabled: !st.found,
           };
         }),
         initialValues: found.map((c) => c.id),
-        required: false,
       }),
     );
     chosen = CLIENTS.filter((c) => ids.includes(c.id));

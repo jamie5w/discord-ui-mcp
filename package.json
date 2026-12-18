@@ -47,6 +47,7 @@
     "prepack": "npm run clean && npm run build"
   },
   "dependencies": {
+    "@clack/core": "^1.6.0",
     "@clack/prompts": "^1.9.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@twemoji/api": "^17.0.3",
