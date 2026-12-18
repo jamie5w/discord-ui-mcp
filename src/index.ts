@@ -278,6 +278,7 @@ function errorResult(err: unknown) {
 const INSTRUCTIONS = `discord-visualiser renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
 
 Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Work out the API payload the code sends and render it.
+Newer components (overflow menus, collapsibles, color pickers, thumbnail sizes) may not be supported by every Discord library yet; if the code uses them, tell the user to check their library supports them.
 
 1. Render it with realistic content.
 2. Look at the image as a user would and fix anything that is hard to read, cluttered, truncated or confusing. Fix anything the tool says Discord would reject.
