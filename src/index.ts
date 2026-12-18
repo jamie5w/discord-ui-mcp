@@ -16,6 +16,7 @@ import {
 	type RenderResult,
 } from "./render/index.js";
 import { closeBrowser } from "./render/browser.js";
+import { VERSION } from "./version.js";
 import {
 	validateMessage,
 	validateModal,
@@ -30,7 +31,6 @@ import {
 import { PRESETS } from "./theme-presets.js";
 import type { ModalPayload, RenderMessageInput } from "./types.js";
 
-const VERSION = "0.1.0";
 
 // ------------------------------------------------------------------- schemas
 

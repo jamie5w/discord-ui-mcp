@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-/** Same default location as scripts/fetch-fonts.mjs. */
+/** Where Discord's fonts are cached; setup/fetch-fonts.ts writes here. */
 export function fontDir(): string {
   if (process.env.DISCORD_VISUALISER_FONT_DIR) return process.env.DISCORD_VISUALISER_FONT_DIR;
   const app = "discord-visualiser-mcp";
@@ -32,7 +32,7 @@ export function loadFontCss(): Promise<FontCss> {
       css: "",
       warning:
         `Discord's fonts (gg sans, gg mono) were not found in ${fontDir()} (${err.message}). ` +
-        "Text uses fallback fonts, so sizes and line wrapping will not match Discord. Run `npm run fetch-fonts` to fix this.",
+        "Text uses fallback fonts, so sizes and line wrapping will not match Discord. Run `npx discord-visualiser-mcp fetch-fonts` to fix this.",
     };
   });
   return cached;

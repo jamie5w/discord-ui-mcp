@@ -9,6 +9,7 @@ A stdio MCP server that renders Discord messages (markdown, embeds, components, 
 ```sh
 npm run fetch-fonts      # Discord's gg sans / gg mono into the user cache (never into the repo)
 npm run build            # tsc -> dist/
+npm run setup            # the guided installer (src/cli.ts init) from source
 npm test                 # vitest: markdown, validation, matrix, and geometry against Discord measurements
 npm run render -- <outDir> [theme] [width] [filter...]   # every fixture to PNG + HTML
 npx tsx scripts/measure.ts <fixture> <selector...>       # renderer rects relative to the message <li>
@@ -31,6 +32,7 @@ node scripts/smoke.mjs <outDir>                          # end-to-end MCP client
 | Embeds; legacy and V2 components; galleries; files | `src/render/embed.ts`, `components.ts`, `gallery.ts`, `files.ts` |
 | Discord limits | `src/validate.ts` |
 | MCP tools and schemas | `src/index.ts` |
+| Command line entry (`init`, `doctor`, `fetch-fonts`, `serve`) | `src/cli.ts`; installer steps in `src/setup/` (client config paths in `clients.ts`) |
 | Modals (renderer, layout script) | `src/render/modal.ts`; CSS in `MODAL_CSS` in `styles.ts`; colour-theme modal tokens in `PRESET_MODAL_TOKENS` in `theme-presets.ts` |
 | Local image files (inlined as data URLs) | `src/render/local-files.ts` |
 | Fixtures | `test/fixtures/*.json` and `test/fixtures/modals/*.json`, loaded by `test/load-fixture.ts` |

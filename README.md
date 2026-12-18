@@ -22,66 +22,60 @@ It covers regular messages and markdown, embeds, legacy buttons and selects, Com
 
 ## Quick start
 
-You just need to follow these steps once to allow your LLM of choice to use the visualiser MCP.
-
-### What you need
-
-| | Required? | Notes |
-|---|---|---|
-| [Node.js](https://nodejs.org) 20 or newer | **Required** |  |
-| Google Chrome or Microsoft Edge | **Required** | Most computers already have one, and the server finds it automatically. Windows always has Edge. |
-| An MCP client | **Required** | For example Claude Code, Claude Desktop, Cursor or VS Code. |
-| [Git](https://git-scm.com) | Optional | Only for downloading with `git clone`. You can use **Code › Download ZIP** on GitHub instead. |
-
-### 1. Download and build
-
-Open a terminal (on Windows, PowerShell) and run:
+You need [Node.js](https://nodejs.org) 20 or newer and an MCP client such as Claude Code, Claude Desktop, Cursor or VS Code. Open a terminal (on Windows, PowerShell) and run:
 
 ```sh
-git clone https://github.com/deluxejamie/discord-visualiser-mcp.git
-cd discord-visualiser-mcp
-npm install
-npm run build
+npx discord-visualiser-mcp init
 ```
-Alternatively, if you dont have git, you can download the ZIP from github, extract it, then open a terminal in the extracted folder and run the last two commands.
 
-### 2. Get Discord's fonts (recommended)
+The setup walks you through everything once:
+
+1. **Browser.** It checks that Chrome or Edge can start (Windows always has Edge). If neither can, it offers to download Playwright's headless Chromium (about 100 MB).
+2. **Discord's fonts (recommended).** It offers to download Discord's gg sans fonts to your computer so text looks and wraps exactly as it does in Discord. The fonts belong to Discord, so this project doesn't include them; this step fetches your own copy. If you skip it, everything still works, but text uses a fallback font and each render includes a warning saying so.
+3. **Your MCP clients.** It finds Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex and adds the server to the ones you pick. It only adds its own entry, and keeps a `.bak` copy of any settings file it changes.
+4. **A test render.** It renders a sample message so you know it all works.
+
+Restart your client. That's it: you don't need to mention the visualiser in your prompts. Ask for something like "add a /profile command that shows the user's stats" and the agent previews the reply as it builds it.
+
+**Please take a second to [star the repo](https://github.com/jamie5w/discord-visualiser-mcp) so other Discord developers can find it.**
+
+To check your setup later, run `npx discord-visualiser-mcp doctor`. It changes nothing.
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `npx discord-visualiser-mcp init --yes` | Setup without questions: fetches the fonts and adds the server to every client it finds. Add `--skip-fonts`, `--install-browser` or `--clients cursor,vscode` to change that. |
+| `npx discord-visualiser-mcp fetch-fonts` | Downloads Discord's fonts again, for example after Discord updates them (`--force` replaces cached files). |
+| `npx discord-visualiser-mcp doctor` | Reports the browser, fonts and which clients are set up. |
+
+<details>
+<summary>Set it up by hand instead</summary>
+
+**Claude Code:**
 
 ```sh
-npm run fetch-fonts
+claude mcp add -s user discord-visualiser -- npx -y discord-visualiser-mcp serve
 ```
 
-This downloads Discord's gg sans fonts to your computer so text looks and wraps exactly as it does in Discord. You can skip it and everything still works, but text uses a fallback font and each render includes a warning saying so. The fonts belong to Discord, so this project doesn't include them; this step fetches your own copy.
-
-### 3. Add it to your MCP client
-
-You need the full path to `dist/index.js` inside the folder you downloaded, for example `C:\Users\you\discord-visualiser-mcp\dist\index.js` or `/home/you/discord-visualiser-mcp/dist/index.js`.
-
-**Claude Code:** run this, with your path:
-
-```sh
-claude mcp add discord-visualiser -- node /full/path/to/discord-visualiser-mcp/dist/index.js
-```
-
-**Claude Desktop, Codex and most other clients:** add this to the client's MCP settings file, with your path.
+**Claude Desktop, Cursor, Windsurf and most other clients:** add this to the client's MCP settings file. VS Code uses `"servers"` instead of `"mcpServers"`, and Codex uses `[mcp_servers.discord-visualiser]` in `~/.codex/config.toml`.
 
 ```json
 {
   "mcpServers": {
     "discord-visualiser": {
-      "command": "node",
-      "args": ["/full/path/to/discord-visualiser-mcp/dist/index.js"]
+      "command": "npx",
+      "args": ["-y", "discord-visualiser-mcp", "serve"]
     }
   }
 }
 ```
 
-Restart the client. That's it: you don't need to mention the visualiser in your prompts. Ask for something like "add a /profile command that shows the user's stats" and the agent previews the reply as it builds it.
+On Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "discord-visualiser-mcp", "serve"]`, because clients can't start `npx` directly there.
 
-**Please take a second to [star the repo](https://github.com/deluxejamie/discord-visualiser-mcp) so other Discord developers can find it.**
+To run from a clone of this repository instead, run `npm install`, `npm run build` and `npm run setup` in it. The clients are then set up to start `dist/cli.js` from that folder.
 
-### Optional settings
-- **No Chrome or Edge?** Run `npx playwright install chromium` and the server will use that instead.
+</details>
 
 ## What your agent does with it
 
@@ -142,11 +136,11 @@ Not rendered yet, or approximated without being measured against Discord:
 - Images served through Discord's media proxy can crop a pixel or two differently in galleries.
 - UI strings such as "Yesterday at" and "Only you can see this" are always English. Dates and times do follow the locale.
 
-Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/deluxejamie/discord-visualiser-mcp/issues) with the payload and a screenshot.
+Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/jamie5w/discord-visualiser-mcp/issues) with the payload and a screenshot.
 
 ## Support the project
 
-[![Star history](https://api.star-history.com/svg?repos=deluxejamie/discord-visualiser-mcp&type=Date)](https://star-history.com/#deluxejamie/discord-visualiser-mcp&Date)
+[![Star history](https://api.star-history.com/svg?repos=jamie5w/discord-visualiser-mcp&type=Date)](https://star-history.com/#jamie5w/discord-visualiser-mcp&Date)
 
 ## Contributing
 
