@@ -7,6 +7,8 @@
 
 An MCP server that shows your coding agent what a Discord message will actually look like, before your bot sends it.
 
+If it saves you a few round trips to your test server, please [give it a star](https://github.com/deluxejamie/discord-visualiser-mcp). It helps other Discord developers find it.
+
 > [!NOTE]
 > This project is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc. It is an independent MCP tool built to make developing for Discord much less painful.
 
@@ -140,6 +142,12 @@ Not rendered yet, or approximated without being measured against Discord:
 - UI strings such as "Yesterday at" and "Only you can see this" are always English. Dates and times do follow the locale.
 
 Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/deluxejamie/discord-visualiser-mcp/issues) with the payload and a screenshot.
+
+## Support the project
+
+This is a free, independent project. The easiest way to support it is to **star the repo** on GitHub: stars help other bot developers find it, and they tell me it's worth keeping up to date with Discord's changes. Sharing it with your bot dev friends or server helps too.
+
+[![Star history](https://api.star-history.com/svg?repos=deluxejamie/discord-visualiser-mcp&type=Date)](https://star-history.com/#deluxejamie/discord-visualiser-mcp&Date)
 
 ## Contributing
 
