@@ -1,0 +1,19 @@
+{
+  "description": "Select menus in Labels: string select with options and a default, user, role, channel and mentionable selects",
+  "command": "vis-modal-selects",
+  "modal": {
+    "custom_id": "vis_modal_selects",
+    "title": "Create a match",
+    "components": [
+      { "type": 18, "label": "Game mode", "description": "Pick one or two modes.", "component": { "type": 3, "custom_id": "mode", "placeholder": "Choose a game mode", "min_values": 1, "max_values": 2, "options": [
+        { "label": "Ranked 5v5", "value": "ranked", "description": "Counts towards your rating", "emoji": { "name": "⚔️" } },
+        { "label": "Casual 5v5", "value": "casual", "default": true },
+        { "label": "Duel 1v1", "value": "duel" }
+      ] } },
+      { "type": 18, "label": "Opponent", "component": { "type": 5, "custom_id": "opponent", "placeholder": "Choose a player" } },
+      { "type": 18, "label": "Team role", "component": { "type": 6, "custom_id": "role", "required": false } },
+      { "type": 18, "label": "Results channel", "component": { "type": 8, "custom_id": "channel", "default_values": [{ "id": "{{CHANNEL}}", "type": "channel" }] } },
+      { "type": 18, "label": "Notify", "description": "Users or roles to ping when the match starts.", "component": { "type": 7, "custom_id": "notify", "required": false, "max_values": 5 } }
+    ]
+  }
+}

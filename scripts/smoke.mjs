@@ -19,4 +19,14 @@ const th = await client.callTool({ name: "list_themes", arguments: {} });
 console.log(th.content[0].text.slice(0, 300), "...", JSON.parse(th.content[0].text).fonts);
 const custom = await client.callTool({ name: "render_message", arguments: { message: { flags: 32768, components: [{ type: 17, accent_color: 0xeb459e, components: [{ type: 10, content: "## Custom theme\nWith a pink accent" }] }] }, theme: { base: "onyx", tokens: { "container-bg": "#1b0f2a", "bogus": "#fff" } }, width: 500, output_path: out + "/mcp-custom.png" } });
 console.log(custom.content.filter(c => c.type === "text").map(c => c.text).join("\n"));
+const modal = await client.callTool({ name: "render_modal", arguments: {
+  modal: { custom_id: "report", title: "Report a bug", components: [
+    { type: 10, content: "Tell us what went wrong." },
+    { type: 18, label: "Summary", component: { type: 4, custom_id: "summary", style: 1, placeholder: "One line" } },
+    { type: 18, label: "Severity", component: { type: 21, custom_id: "sev", options: [{ label: "Low", value: "low", default: true }, { label: "High", value: "high" }] } },
+  ] },
+  application: { name: "Status Bot" }, errors: { summary: "" }, theme: "sunset", output_path: out + "/mcp-modal.png" } });
+console.log(modal.content.filter(c => c.type === "text").map(c => c.text).join("\n"));
+const badModal = await client.callTool({ name: "validate_modal", arguments: { modal: { custom_id: "m", title: "x".repeat(50), components: [{ type: 2, style: 1, label: "No", custom_id: "b" }] } } });
+console.log(badModal.content[0].text);
 await client.close();

@@ -1,7 +1,8 @@
-import type { RenderMessageInput, MentionContext } from "../types.js";
+import type { RenderMessageInput, MentionContext, ModalPayload } from "../types.js";
 import { resolveTheme, themeInfo, type ThemeInput } from "../themes.js";
 import { loadFontCss } from "../fonts.js";
-import { BASE_CSS, themeCss } from "./styles.js";
+import { BASE_CSS, MODAL_CSS, themeCss } from "./styles.js";
+import { renderModalBox, MODAL_LAYOUT_SCRIPT, type ModalOptions } from "./modal.js";
 import { renderMessage } from "./message.js";
 import { GALLERY_LAYOUT_SCRIPT } from "./gallery.js";
 import { screenshotHtml } from "./browser.js";
@@ -9,6 +10,7 @@ import type { RenderContext } from "./markdown.js";
 import { esc } from "./util.js";
 import { isTextFile, loadAttachmentText } from "./files.js";
 import { isImageAttachment } from "./message.js";
+import { inlineLocalImages } from "./local-files.js";
 import { MessageFlags } from "../types.js";
 
 export interface RenderOptions {
@@ -84,10 +86,10 @@ async function buildItems(messages: RenderMessageInput[], options: RenderOptions
   return { items: `<ol class="messages">${items.join("")}</ol>`, fontCss: fonts.css, warnings };
 }
 
-function page(fontCss: string, themeStyles: string, body: string): string {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${fontCss}</style><style>${themeStyles}</style><style>${BASE_CSS}</style></head>
+function page(fontCss: string, themeStyles: string, body: string, extraCss = "", layoutScript = GALLERY_LAYOUT_SCRIPT): string {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${fontCss}</style><style>${themeStyles}</style><style>${BASE_CSS}${extraCss}</style></head>
 <body>${body}
-<script>window.__layout = () => {${GALLERY_LAYOUT_SCRIPT}};</script></body></html>`;
+<script>window.__layout = () => {${layoutScript}};</script></body></html>`;
 }
 
 export async function buildHtml(messages: RenderMessageInput[], options: RenderOptions = {}): Promise<{ html: string; warnings: string[] }> {
@@ -107,7 +109,7 @@ export async function buildHtml(messages: RenderMessageInput[], options: RenderO
 export async function renderMessages(messages: RenderMessageInput[], options: RenderOptions = {}): Promise<RenderResult> {
   const { html, warnings } = await buildHtml(messages, options);
   const width = options.width ?? 800;
-  const shot = await screenshotHtml(html, { width, scale: options.scale ?? 1, timeoutMs: options.timeout_ms ?? 15000 });
+  const shot = await screenshotHtml(await inlineLocalImages(html), { width, scale: options.scale ?? 1, timeoutMs: options.timeout_ms ?? 15000 });
   if (shot.failedImages.length) warnings.push(`Images that failed to load: ${shot.failedImages.join(", ")}`);
   return { png: shot.png, html, width: shot.width, height: shot.height, warnings };
 }
@@ -174,7 +176,58 @@ export async function renderMatrix(messages: RenderMessageInput[], options: Matr
     rowWidths[row] = (rowWidths[row] ?? 0) + p.width;
   });
   const viewport = Math.max(...rowWidths) + 16 * (columns + 1);
-  const shot = await screenshotHtml(html, { width: viewport, scale: options.scale ?? 1, timeoutMs: options.timeout_ms ?? 15000 });
+  const shot = await screenshotHtml(await inlineLocalImages(html), { width: viewport, scale: options.scale ?? 1, timeoutMs: options.timeout_ms ?? 15000 });
   if (shot.failedImages.length) warnings.push(`Images that failed to load: ${[...new Set(shot.failedImages)].join(", ")}`);
   return { png: shot.png, html, width: shot.width, height: shot.height, warnings, panels };
+}
+
+export interface ModalRenderOptions extends ModalOptions {
+  theme?: ThemeInput;
+  /** Device pixel ratio for the PNG. Default 1. */
+  scale?: number;
+  /** Show the modal over Discord's dimmed backdrop (default), or alone on a transparent background. */
+  backdrop?: boolean;
+  /** Mention names, custom emoji and default-value lookups, as for messages. */
+  context?: MentionContext;
+  locale?: string;
+  time_zone?: string;
+  now?: string;
+  timeout_ms?: number;
+}
+
+/** Discord caps a modal at this height (or the window height minus 112px) and scrolls its body. */
+const MODAL_MAX_HEIGHT = 800;
+
+/** The page for a modal (the modal box, on the backdrop unless backdrop is false). */
+export async function buildModalHtml(modal: ModalPayload, options: ModalRenderOptions = {}): Promise<{ html: string; warnings: string[] }> {
+  const warnings: string[] = [];
+  const fonts = await loadFontCss();
+  if (fonts.warning) warnings.push(fonts.warning);
+  const theme = resolveTheme(options.theme);
+  if (theme.unknownTokens.length) warnings.push(`Unknown theme tokens ignored: ${theme.unknownTokens.join(", ")}`);
+  const ctx: RenderContext = {
+    mentions: options.context ?? {},
+    format: { locale: options.locale ?? "en-US", timeZone: options.time_zone ?? "UTC", now: options.now ? new Date(options.now) : new Date() },
+    revealSpoilers: false,
+  };
+  const backdrop = options.backdrop ?? true;
+  const box = renderModalBox(modal, ctx, options);
+  const html = page(fonts.css, themeCss(theme.tokens), `<div id="root" class="modal-stage${backdrop ? "" : " bare"}">${box}</div>`, MODAL_CSS, MODAL_LAYOUT_SCRIPT);
+  return { html, warnings };
+}
+
+/** Renders a modal as Discord shows it after a MODAL interaction response. */
+export async function renderModal(modal: ModalPayload, options: ModalRenderOptions = {}): Promise<RenderResult> {
+  const { html, warnings } = await buildModalHtml(modal, options);
+  const backdrop = options.backdrop ?? true;
+  const width = 480 + (backdrop ? 80 : 0);
+  const shot = await screenshotHtml(await inlineLocalImages(html), { width, scale: options.scale ?? 1, timeoutMs: options.timeout_ms ?? 15000 });
+  if (shot.failedImages.length) warnings.push(`Images that failed to load: ${shot.failedImages.join(", ")}`);
+  const boxHeight = shot.height - (backdrop ? 80 : 0);
+  if (boxHeight > MODAL_MAX_HEIGHT) {
+    warnings.push(
+      `The modal is ${boxHeight}px tall. Discord limits modals to ${MODAL_MAX_HEIGHT}px (less in smaller windows) and scrolls the body, so users must scroll to see everything; this image shows it all.`,
+    );
+  }
+  return { png: shot.png, html, width: shot.width, height: shot.height, warnings };
 }

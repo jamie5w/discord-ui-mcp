@@ -1,0 +1,18 @@
+{
+  "description": "Variants: a 45-character title, legacy action-row text input, single string select with a default, user select with a default, single-file upload",
+  "command": "vis-modal-variants",
+  "modal": {
+    "custom_id": "vis_modal_variants",
+    "title": "A title that is exactly forty-five characters",
+    "components": [
+      { "type": 1, "components": [{ "type": 4, "custom_id": "legacy", "style": 1, "label": "Legacy text input", "placeholder": "In an action row", "required": false }] },
+      { "type": 18, "label": "Difficulty", "component": { "type": 3, "custom_id": "difficulty", "options": [
+        { "label": "Easy", "value": "easy" },
+        { "label": "Hard", "value": "hard", "emoji": { "name": "🔥" }, "default": true }
+      ] } },
+      { "type": 18, "label": "Captain", "component": { "type": 5, "custom_id": "captain", "default_values": [{ "id": "{{BOT}}", "type": "user" }] } },
+      { "type": 18, "label": "Map", "component": { "type": 3, "custom_id": "map", "required": false, "options": [{ "label": "Dust", "value": "dust" }, { "label": "Ice", "value": "ice" }] } },
+      { "type": 18, "label": "Screenshot", "component": { "type": 19, "custom_id": "shot" } }
+    ]
+  }
+}

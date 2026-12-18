@@ -3,7 +3,7 @@
  * Discord would reject before sending it. Errors are things Discord rejects;
  * warnings are things that are allowed but probably not intended.
  */
-import { ComponentType, ButtonStyle, MessageFlags, type Component, type MessagePayload, type Embed } from "./types.js";
+import { ComponentType, ButtonStyle, MessageFlags, type Component, type MessagePayload, type ModalPayload, type Embed } from "./types.js";
 
 export interface Issue {
   path: string;
@@ -43,12 +43,42 @@ const V2_IN_CONTAINER = new Set<number>([
   ComponentType.Separator,
 ]);
 
+/** Checks shared by select menus in messages and modals. */
+function selectIssues(c: Component, p: string, err: (path: string, message: string) => void): void {
+  if (!c.custom_id) err(`${p}.custom_id`, "Select menus need a custom_id.");
+  if (len(c.custom_id) > 100) err(`${p}.custom_id`, "custom_id is longer than 100 characters.");
+  if (len(c.placeholder) > 150) err(`${p}.placeholder`, "placeholder is longer than 150 characters.");
+  const min = c.min_values ?? 1;
+  const max = c.max_values ?? 1;
+  if (min < 0 || min > 25) err(`${p}.min_values`, "min_values must be 0-25.");
+  if (max < 1 || max > 25) err(`${p}.max_values`, "max_values must be 1-25.");
+  if (min > max) err(p, "min_values cannot be greater than max_values.");
+  if (c.type === ComponentType.StringSelect) {
+    const opts = c.options ?? [];
+    if (opts.length < 1 || opts.length > 25) err(`${p}.options`, `String selects need 1-25 options (got ${opts.length}).`);
+    if (max > opts.length && opts.length) err(`${p}.max_values`, "max_values cannot exceed the number of options.");
+    const values = new Set<string>();
+    opts.forEach((o, i) => {
+      if (!o.label || len(o.label) > 100) err(`${p}.options[${i}].label`, "Option label must be 1-100 characters.");
+      if (!o.value || len(o.value) > 100) err(`${p}.options[${i}].value`, "Option value must be 1-100 characters.");
+      if (len(o.description) > 100) err(`${p}.options[${i}].description`, "Option description is longer than 100 characters.");
+      if (values.has(o.value)) err(`${p}.options[${i}].value`, `Duplicate option value "${o.value}".`);
+      values.add(o.value);
+    });
+    const defaults = opts.filter((o) => o.default).length;
+    if (defaults > max) err(`${p}.options`, "More options are marked default than max_values allows.");
+  } else if (c.options) {
+    err(`${p}.options`, "Only string selects (type 3) have options.");
+  }
+}
+
+const len = (s: unknown) => (typeof s === "string" ? [...s].length : 0);
+
 export function validateMessage(msg: MessagePayload): ValidationResult {
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   const err = (path: string, message: string) => errors.push({ path, message });
   const warn = (path: string, message: string) => warnings.push({ path, message });
-  const len = (s: unknown) => (typeof s === "string" ? [...s].length : 0);
 
   const flags = msg.flags ?? 0;
   const isV2 = (flags & MessageFlags.IsComponentsV2) !== 0;
@@ -118,33 +148,7 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
     if (len(c.custom_id) > 100) err(`${p}.custom_id`, "custom_id is longer than 100 characters.");
   };
 
-  const checkSelect = (c: Component, p: string) => {
-    if (!c.custom_id) err(`${p}.custom_id`, "Select menus need a custom_id.");
-    if (len(c.custom_id) > 100) err(`${p}.custom_id`, "custom_id is longer than 100 characters.");
-    if (len(c.placeholder) > 150) err(`${p}.placeholder`, "placeholder is longer than 150 characters.");
-    const min = c.min_values ?? 1;
-    const max = c.max_values ?? 1;
-    if (min < 0 || min > 25) err(`${p}.min_values`, "min_values must be 0-25.");
-    if (max < 1 || max > 25) err(`${p}.max_values`, "max_values must be 1-25.");
-    if (min > max) err(p, "min_values cannot be greater than max_values.");
-    if (c.type === ComponentType.StringSelect) {
-      const opts = c.options ?? [];
-      if (opts.length < 1 || opts.length > 25) err(`${p}.options`, `String selects need 1-25 options (got ${opts.length}).`);
-      if (max > opts.length && opts.length) err(`${p}.max_values`, "max_values cannot exceed the number of options.");
-      const values = new Set<string>();
-      opts.forEach((o, i) => {
-        if (!o.label || len(o.label) > 100) err(`${p}.options[${i}].label`, "Option label must be 1-100 characters.");
-        if (!o.value || len(o.value) > 100) err(`${p}.options[${i}].value`, "Option value must be 1-100 characters.");
-        if (len(o.description) > 100) err(`${p}.options[${i}].description`, "Option description is longer than 100 characters.");
-        if (values.has(o.value)) err(`${p}.options[${i}].value`, `Duplicate option value "${o.value}".`);
-        values.add(o.value);
-      });
-      const defaults = opts.filter((o) => o.default).length;
-      if (defaults > max) err(`${p}.options`, "More options are marked default than max_values allows.");
-    } else if (c.options) {
-      err(`${p}.options`, "Only string selects (type 3) have options.");
-    }
-  };
+  const checkSelect = (c: Component, p: string) => selectIssues(c, p, err);
 
   const checkActionRow = (row: Component, p: string) => {
     const kids = row.components ?? [];
@@ -247,6 +251,152 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
   };
   comps.forEach(walk);
   for (const [id, n] of ids) if (n > 1) err("components", `custom_id "${id}" is used ${n} times; custom_ids must be unique within a message.`);
+
+  return { valid: errors.length === 0, errors, warnings };
+}
+
+const LABEL_CHILDREN = new Set<number>([
+  ComponentType.TextInput,
+  ...SELECT_TYPES,
+  ComponentType.FileUpload,
+  ComponentType.RadioGroup,
+  ComponentType.CheckboxGroup,
+  ComponentType.Checkbox,
+]);
+
+/**
+ * Checks a modal (the data of a MODAL interaction response) against Discord's limits: 1-5
+ * top-level Text Displays and Labels (or legacy action rows holding a text input), and the
+ * rules of each component inside a Label.
+ */
+export function validateModal(modal: ModalPayload): ValidationResult {
+  const errors: Issue[] = [];
+  const warnings: Issue[] = [];
+  const err = (path: string, message: string) => errors.push({ path, message });
+  const warn = (path: string, message: string) => warnings.push({ path, message });
+  const customId = (c: Component, p: string) => {
+    if (!c.custom_id || len(c.custom_id) > 100) err(`${p}.custom_id`, "custom_id must be 1-100 characters.");
+  };
+  const minMax = (c: Component, p: string, limit: number, defaultMax: number) => {
+    const min = c.min_values ?? 1;
+    const max = c.max_values ?? defaultMax;
+    if (min < 0 || min > limit) err(`${p}.min_values`, `min_values must be 0-${limit}.`);
+    if (max < 1 || max > limit) err(`${p}.max_values`, `max_values must be 1-${limit}.`);
+    if (min > max) err(p, "min_values cannot be greater than max_values.");
+    if ((c.required ?? true) && c.min_values === 0) err(`${p}.min_values`, "min_values must be omitted or at least 1 when required is omitted or true.");
+  };
+  const options = (c: Component, p: string, min: number, max: number) => {
+    const opts = c.options ?? [];
+    if (opts.length < min || opts.length > max) err(`${p}.options`, `Needs ${min}-${max} options (got ${opts.length}).`);
+    const values = new Set<string>();
+    opts.forEach((o, i) => {
+      if (!o.label || len(o.label) > 100) err(`${p}.options[${i}].label`, "Option label must be 1-100 characters.");
+      if (!o.value || len(o.value) > 100) err(`${p}.options[${i}].value`, "Option value must be 1-100 characters.");
+      if (len(o.description) > 100) err(`${p}.options[${i}].description`, "Option description is longer than 100 characters.");
+      if (values.has(o.value)) err(`${p}.options[${i}].value`, `Duplicate option value "${o.value}".`);
+      values.add(o.value);
+    });
+    return opts;
+  };
+
+  const textInput = (c: Component, p: string, legacy: boolean) => {
+    customId(c, p);
+    if (c.style !== 1 && c.style !== 2) err(`${p}.style`, "Text input style must be 1 (short) or 2 (paragraph).");
+    if (legacy) {
+      if (!c.label || len(c.label) > 45) err(`${p}.label`, "A text input in an action row needs a label of 1-45 characters.");
+    } else if (c.label !== undefined) {
+      warn(`${p}.label`, "label on a text input is deprecated and not shown inside a Label; use the Label's label.");
+    }
+    const min = c.min_length;
+    const max = c.max_length;
+    if (min !== undefined && (min < 0 || min > 4000)) err(`${p}.min_length`, "min_length must be 0-4000.");
+    if (max !== undefined && (max < 1 || max > 4000)) err(`${p}.max_length`, "max_length must be 1-4000.");
+    if (min !== undefined && max !== undefined && min > max) err(p, "min_length cannot be greater than max_length.");
+    if (len(c.placeholder) > 100) err(`${p}.placeholder`, "placeholder is longer than 100 characters.");
+    if (len(c.value) > 4000) err(`${p}.value`, "value is longer than 4000 characters.");
+    if (c.value !== undefined && max !== undefined && len(c.value) > max) err(`${p}.value`, `value is longer than max_length (${max}).`);
+  };
+
+  const labelChild = (c: Component, p: string) => {
+    if (!LABEL_CHILDREN.has(c.type)) {
+      err(p, `Component type ${c.type} cannot be placed in a Label.`);
+      return;
+    }
+    if (c.disabled) err(`${p}.disabled`, "Modals cannot have disabled components.");
+    switch (c.type) {
+      case ComponentType.TextInput:
+        textInput(c, p, false);
+        break;
+      case ComponentType.FileUpload:
+        customId(c, p);
+        minMax(c, p, 10, 1);
+        if ((c.file_types?.length ?? 0) > 10) err(`${p}.file_types`, "file_types can list at most 10 types.");
+        break;
+      case ComponentType.RadioGroup: {
+        customId(c, p);
+        const opts = options(c, p, 2, 10);
+        if (opts.filter((o) => o.default).length > 1) err(`${p}.options`, "A radio group can have only one default option.");
+        break;
+      }
+      case ComponentType.CheckboxGroup: {
+        customId(c, p);
+        const opts = options(c, p, 1, 10);
+        minMax(c, p, 10, opts.length || 1);
+        if (opts.filter((o) => o.default).length > (c.max_values ?? opts.length)) err(`${p}.options`, "More options are marked default than max_values allows.");
+        break;
+      }
+      case ComponentType.Checkbox:
+        customId(c, p);
+        if (c.required !== undefined) warn(`${p}.required`, "Checkboxes cannot be required; use a Checkbox Group with one option and required instead.");
+        break;
+      default:
+        selectIssues(c, p, err);
+        if ((c.required ?? true) && c.min_values === 0) err(`${p}.min_values`, "min_values must be omitted or at least 1 when required is omitted or true.");
+    }
+  };
+
+  if (!modal.custom_id || len(modal.custom_id) > 100) err("custom_id", "custom_id must be 1-100 characters.");
+  if (!modal.title || len(modal.title) > 45) err("title", `title must be 1-45 characters (got ${len(modal.title)}).`);
+  const comps = modal.components ?? [];
+  if (comps.length < 1 || comps.length > 5) err("components", `Modals need 1-5 components (got ${comps.length}).`);
+  let textChars = 0;
+  comps.forEach((c, i) => {
+    const p = `components[${i}]`;
+    switch (c.type) {
+      case ComponentType.TextDisplay:
+        if (!c.content) err(`${p}.content`, "Text displays need content.");
+        textChars += len(c.content);
+        break;
+      case ComponentType.Label:
+        if (!c.label || len(c.label) > 45) err(`${p}.label`, `Label text must be 1-45 characters (got ${len(c.label)}).`);
+        if (len(c.description) > 100) err(`${p}.description`, "Label description is longer than 100 characters.");
+        if (!c.component) err(`${p}.component`, "Labels need a component.");
+        else labelChild(c.component, `${p}.component`);
+        break;
+      case ComponentType.ActionRow: {
+        const kids = c.components ?? [];
+        if (kids.length !== 1 || kids[0].type !== ComponentType.TextInput) {
+          err(p, "An action row in a modal can only hold a single text input; put other components in a Label.");
+        } else {
+          warn(p, "Text inputs in action rows are deprecated; put the text input in a Label (type 18).");
+          textInput(kids[0], `${p}.components[0]`, true);
+        }
+        break;
+      }
+      default:
+        err(p, `Component type ${c.type} is not allowed at the top level of a modal; use Text Display (10) or Label (18).`);
+    }
+  });
+  if (textChars > 4000) err("components", `Text displays contain ${textChars} characters in total; the limit is 4000.`);
+
+  const ids = new Map<string, number>();
+  const walk = (c: Component) => {
+    if (c.custom_id) ids.set(c.custom_id, (ids.get(c.custom_id) ?? 0) + 1);
+    c.components?.forEach(walk);
+    if (c.component) walk(c.component);
+  };
+  comps.forEach(walk);
+  for (const [id, n] of ids) if (n > 1) err("components", `custom_id "${id}" is used ${n} times; custom_ids must be unique within a modal.`);
 
   return { valid: errors.length === 0, errors, warnings };
 }

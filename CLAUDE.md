@@ -31,11 +31,13 @@ node scripts/smoke.mjs <outDir>                          # end-to-end MCP client
 | Embeds; legacy and V2 components; galleries; files | `src/render/embed.ts`, `components.ts`, `gallery.ts`, `files.ts` |
 | Discord limits | `src/validate.ts` |
 | MCP tools and schemas | `src/index.ts` |
-| Fixtures | `test/fixtures/*.json`, loaded by `test/load-fixture.ts` |
-| Discord measurements | `test/geometry.test.ts` (`CASES`) |
+| Modals (renderer, layout script) | `src/render/modal.ts`; CSS in `MODAL_CSS` in `styles.ts`; colour-theme modal tokens in `PRESET_MODAL_TOKENS` in `theme-presets.ts` |
+| Local image files (inlined as data URLs) | `src/render/local-files.ts` |
+| Fixtures | `test/fixtures/*.json` and `test/fixtures/modals/*.json`, loaded by `test/load-fixture.ts` |
+| Discord measurements | `test/geometry.test.ts` (`CASES`), `test/modal-geometry.test.ts` |
 | Browser measuring helpers | `scripts/calibration/discord-page-helpers.js` |
 
-Fixture fields: `message` (the API payload), `files`, `reactions`, `edit`, `mentioned`, `interaction`. Placeholders `{{CHANNEL}}`, `{{BOT}}`, `{{USER}}` and `{{ROLE}}` are filled with stand-in IDs when rendering and with real IDs when sending. Never write real IDs into fixtures or tests.
+Fixture fields: `message` (the API payload), `files`, `reactions`, `edit`, `mentioned`, `interaction`. Modal fixtures have `command` (the `/vis-modal-...` slash command that opens them) and `modal` (the type 9 response data). Placeholders `{{CHANNEL}}`, `{{BOT}}`, `{{USER}}` and `{{ROLE}}` are filled with stand-in IDs when rendering and with real IDs when sending. Never write real IDs into fixtures or tests.
 
 ## Safety rules
 
@@ -60,6 +62,7 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 1. Run `mkdir -p out && npm run send-fixtures > out/sent.json` and keep the printed name-to-message-ID map.
 2. Fixtures with `interaction` (17 to 20) are slash command replies and can't be posted by the bot. Run `npm run interactions` in the background, ask the user's permission, then run each `/vis-...` command from the test account. The bot prints the reply message IDs.
 3. Ephemeral replies exist only in that browser session and vanish on reload. Measure them before reloading.
+4. Modal fixtures (`test/fixtures/modals/`) open from `/vis-modal-...` commands answered by the same `npm run interactions`. Pressing Escape closes a modal without submitting; Submit sends an ephemeral "Submitted" reply.
 
 ### 3. Load the helpers into the page
 
@@ -74,7 +77,8 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 2. Run `await __dv.measureBaseThemes()`. It prints rows in `TABLE` format for Dark, Ash, Onyx and Light; compare them with `src/themes.ts` and update the differences.
 3. A difference of up to about 3 per RGB channel on translucent colours is conversion rounding; leave those alone.
 4. For colour themes, open User Settings › Appearance › Preview Theme, then run `await __dv.measurePresets()`. It clicks every theme and prints `PRESETS` entries. Replace the changed entries in `src/theme-presets.ts`; the printed full token strings can replace the shared-prefix form. Then click Exit Preview and **reload**.
-5. A new token means: add it to `TOKEN_DESCRIPTIONS` and `TABLE`, add a probe in `tokenProbes()` in the helpers, use `var(--token)` in `styles.ts`, and re-measure the presets.
+5. Modal colours: open `/vis-modal-choices` and run `await __dv.measureModalThemes()` for the base themes. For colour themes, run `await __dv.capturePresetStyles()` in the Preview Theme panel, click Exit Preview, open `/vis-modal-choices` again **without reloading**, and run `await __dv.measureModalPresets()`; it replays each captured theme in the page and prints `PRESET_MODAL_TOKENS` entries.
+6. A new token means: add it to `TOKEN_DESCRIPTIONS` and `TABLE`, add a probe in `tokenProbes()` in the helpers, use `var(--token)` in `styles.ts`, and re-measure the presets.
 
 ### 5. Layout
 
@@ -83,7 +87,8 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 3. Compare the rects with the test's expected values. Where Discord moved, find the CSS cause in the dump (padding, margin, font size, line height, gap) and change `styles.ts` to match.
 4. Then update the expected rects in the test **to the values measured in Discord**.
 5. Use `npx tsx scripts/measure.ts <fixture> <selectors...>` (`GROUPED=1` for a grouped message, `THEME=` to pick a theme) to see the renderer's rects while iterating.
-6. Grouping matters: in Discord, the first message of a group has the header (`grouped: false` in the test); the following ones are grouped.
+6. Modals: dump the box with `__dv.show(__dv.dump([...document.querySelectorAll('[role="dialog"]')].pop().querySelector('[class*="size-"]')))` and compare with `test/modal-geometry.test.ts` (Ash theme, rects relative to the box). Use `npx tsx scripts/measure.ts modals/<name> <selectors...>` for the renderer's rects.
+7. Grouping matters: in Discord, the first message of a group has the header (`grouped: false` in the test); the following ones are grouped.
 
 ### 6. New Discord features
 
@@ -91,7 +96,7 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 2. Measure its structure with `__dv.dump`, and its colours in all four themes by adding probes and running `measureBaseThemes`; check the colour themes too.
 3. Implement it in `src/render/`, add tokens if needed, and expose any new input in `src/index.ts` and `src/types.ts`.
 4. Add a geometry case with Discord's rects.
-5. Document it in the README.
+5. Document it in `docs/reference.md` (the README only lists tools and limitations).
 
 ### 7. Verify
 
@@ -114,6 +119,8 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
   - An ephemeral message that mentions the viewer gets the mention highlight, not the ephemeral one, and keeps the footer.
   - A message with an interaction line always starts a new group.
   - Role colour 0 renders as a normal mention.
+- **Modals that scroll.** Discord caps a modal at min(800px, the window less 56px top and bottom padding) and scrolls the body; the scrolling state adds 1px borders to the spacers and 12px body padding. The renderer draws the full height unscrolled, so for tall fixtures (01, 03, 04) the expected body rects are Discord's minus 13px. Measure modals in a tall window.
+- **Modal inputs.** Discord autofocuses a first legacy (action row) text input with a blurple border; the renderer shows no focus. Discord also remembers typed values in a modal until it is submitted, so reopen a fixture after Escape only if you haven't typed into it, or reload.
 - **Galleries.** Single images are rounded to whole pixels by the layout script. Square grids narrow the gallery only from 6 items up. Discord's media proxy can crop images a pixel differently; don't chase that.
 - **Time format.** en-GB pads hours ("05:46") and en-US does not ("5:46 AM"); fixtures render with en-GB and UTC, with "now" fixed at 2026-12-17T12:00Z.
 - **Colour theme gradients** span the Discord window; the renderer spans them over the image. That is intentional, not a bug.

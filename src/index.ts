@@ -4,21 +4,28 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { renderMatrix, renderMessages, type RenderOptions, type RenderResult } from "./render/index.js";
+import { renderMatrix, renderMessages, renderModal, type RenderOptions, type RenderResult } from "./render/index.js";
 import { closeBrowser } from "./render/browser.js";
-import { validateMessage } from "./validate.js";
+import { validateMessage, validateModal, type ValidationResult } from "./validate.js";
 import { comparePngs } from "./compare.js";
 import { BUILTIN_THEMES, THEME_NAMES, TOKEN_DESCRIPTIONS, themeInfo, themeTokens, type ThemeInput } from "./themes.js";
 import { PRESETS } from "./theme-presets.js";
 import { fontDir, loadFontCss } from "./fonts.js";
-import type { MessagePayload, RenderMessageInput } from "./types.js";
+import type { MessagePayload, ModalPayload, RenderMessageInput } from "./types.js";
 
 const VERSION = "0.1.0";
 
 // ------------------------------------------------------------------- schemas
 
 const componentSchema = z
-  .looseObject({ type: z.number().int().describe("Component type: 1 action row, 2 button, 3-8 selects, 9 section, 10 text display, 11 thumbnail, 12 media gallery, 13 file, 14 separator, 17 container") })
+  .looseObject({
+    type: z
+      .number()
+      .int()
+      .describe(
+        "Component type: 1 action row, 2 button, 3-8 selects, 4 text input, 9 section, 10 text display, 11 thumbnail, 12 media gallery, 13 file, 14 separator, 17 container, 18 label, 19 file upload, 21 radio group, 22 checkbox group, 23 checkbox",
+      ),
+  })
   .describe("A Discord component object, exactly as sent to the Discord API (nested components allowed).");
 
 const embedSchema = z
@@ -44,7 +51,7 @@ const messageSchema = z
     attachments: z
       .array(z.looseObject({ filename: z.string(), url: z.string().optional(), size: z.number().optional(), content_type: z.string().optional(), description: z.string().optional(), spoiler: z.boolean().optional() }))
       .optional()
-      .describe("Attachments. Images are shown as a gallery, other files as file cards. url is the image to display."),
+      .describe("Attachments. Images are shown as a gallery, other files as file cards. url is the image to display: a URL, data URL or local file path."),
     flags: z.number().int().optional().describe("Message flags. 32768 (1<<15) = IS_COMPONENTS_V2; 4 = SUPPRESS_EMBEDS."),
   })
   .describe("The message payload exactly as sent to the Discord API (create message / interaction response data).");
@@ -116,7 +123,7 @@ const renderOptionsShape = {
       roles: z.record(z.string(), z.object({ name: z.string(), color: z.union([z.string(), z.number()]).optional() })).optional(),
       channels: z.record(z.string(), z.object({ name: z.string() })).optional(),
       emojis: z.record(z.string(), z.string()).optional().describe("Custom emoji image URL overrides by emoji ID."),
-      attachments: z.record(z.string(), z.string()).optional().describe("Maps filename (as in attachment://filename) to a URL or data URL to display."),
+      attachments: z.record(z.string(), z.string()).optional().describe("Maps filename (as in attachment://filename) to a URL, data URL or local file path to display."),
     })
     .optional()
     .describe("Names for <@user>, <@&role> and <#channel> mentions, and attachment:// lookups. Keys are IDs (or filenames)."),
@@ -124,7 +131,28 @@ const renderOptionsShape = {
   include_html: z.boolean().optional().describe("Also return the HTML used to render (fonts omitted)."),
 };
 
+const modalSchema = z
+  .looseObject({
+    custom_id: z.string().describe("The modal's custom_id (1-100 characters)."),
+    title: z.string().describe("Title shown at the top (max 45 characters)."),
+    components: z
+      .array(componentSchema)
+      .describe(
+        "1-5 components: Text Display (10), or Label (18) with label, optional description and one component: text input (4), " +
+          "select (3, 5-8), file upload (19), radio group (21), checkbox group (22) or checkbox (23). A text input in an action row (1) still works but is deprecated.",
+      ),
+  })
+  .describe("The modal exactly as in the data of a MODAL (type 9) interaction response.");
+
 // ------------------------------------------------------------------ helpers
+
+function issueLines(label: string, v: ValidationResult): string[] {
+  const fmt = (list: { path: string; message: string }[]) => list.map((e) => `  - ${e.path ? e.path + ": " : ""}${e.message}`).join("\n");
+  const lines: string[] = [];
+  if (v.errors.length) lines.push(`Discord would reject ${label}:\n${fmt(v.errors)}`);
+  if (v.warnings.length) lines.push(`Warnings for ${label}:\n${fmt(v.warnings)}`);
+  return lines;
+}
 
 function toRenderOptions(args: Record<string, unknown>): RenderOptions {
   const { theme, width, scale, padding, transparent, locale, time_zone, now, reveal_spoilers, context } = args as RenderOptions;
@@ -306,6 +334,83 @@ server.registerTool(
   },
   async ({ message }) => {
     const result = validateMessage(message as MessagePayload);
+    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+  },
+);
+
+server.registerTool(
+  "render_modal",
+  {
+    title: "Render a Discord modal",
+    description:
+      "Renders a modal (the popup form a MODAL interaction response opens) to a PNG that looks like the Discord client: title, app icon, " +
+      "Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox groups and " +
+      "checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
+      "Also reports anything Discord would reject.",
+    inputSchema: {
+      modal: modalSchema,
+      application: z
+        .object({
+          name: z.string().optional().describe("App name, shown in the submission warning. Default 'Bot'."),
+          icon_url: z.string().optional().describe("App icon URL or local file. Default: a Discord default avatar."),
+          id: z.string().optional().describe("App ID (picks the default avatar)."),
+        })
+        .optional()
+        .describe("The app that opens the modal."),
+      errors: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe("Fields to show in Discord's error state, by custom_id, with the message. An empty string shows Discord's 'This field is required.'"),
+      backdrop: z.boolean().optional().describe("Show the modal over Discord's dimmed backdrop (default true), or alone on a transparent background."),
+      upload_limit: z.string().optional().describe("Upload size limit in the file upload hint, e.g. '10 MB'. Default '20 MB'."),
+      theme: themeSchema.optional(),
+      scale: renderOptionsShape.scale,
+      context: renderOptionsShape.context,
+      output_path: renderOptionsShape.output_path,
+      include_html: renderOptionsShape.include_html,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  async (args) => {
+    try {
+      const modal = args.modal as ModalPayload;
+      const result = await renderModal(modal, {
+        theme: args.theme as ThemeInput | undefined,
+        scale: args.scale,
+        backdrop: args.backdrop,
+        application: args.application,
+        errors: args.errors,
+        upload_limit: args.upload_limit,
+        context: args.context,
+      });
+      const lines = [`Rendered modal "${modal.title ?? ""}": ${result.width}x${result.height} CSS px.`];
+      if (typeof args.output_path === "string") {
+        const path = resolve(args.output_path);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, result.png);
+        lines.push(`Saved PNG to ${path}`);
+      }
+      lines.push(...issueLines("the modal", validateModal(modal)));
+      if (result.warnings.length) lines.push(`Render warnings:\n${result.warnings.map((w) => `  - ${w}`).join("\n")}`);
+      const content: Content[] = [{ type: "image", data: result.png.toString("base64"), mimeType: "image/png" }, { type: "text", text: lines.join("\n") }];
+      if (args.include_html) content.push({ type: "text", text: result.html.replace(/url\(data:font\/woff2;base64,[^)]+\)/g, "url(<font>)") });
+      return { content };
+    } catch (err) {
+      return errorResult(err);
+    }
+  },
+);
+
+server.registerTool(
+  "validate_modal",
+  {
+    title: "Validate a Discord modal",
+    description: "Checks a modal (MODAL interaction response data) against Discord's limits and component rules, without rendering it.",
+    inputSchema: { modal: modalSchema },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  async ({ modal }) => {
+    const result = validateModal(modal as ModalPayload);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   },
 );

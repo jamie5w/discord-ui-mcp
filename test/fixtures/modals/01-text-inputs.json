@@ -1,0 +1,15 @@
+{
+  "description": "Text Display, short and paragraph text inputs in Labels: placeholder, description, prefilled value, optional field",
+  "command": "vis-modal-text",
+  "modal": {
+    "custom_id": "vis_modal_text",
+    "title": "Report a bug",
+    "components": [
+      { "type": 10, "content": "Tell us what went wrong. **Markdown** works here, and so do [links](https://discord.com)." },
+      { "type": 18, "label": "Summary", "description": "One line that describes the bug.", "component": { "type": 4, "custom_id": "summary", "style": 1, "placeholder": "The queue button does nothing", "max_length": 100 } },
+      { "type": 18, "label": "Steps to reproduce", "component": { "type": 4, "custom_id": "steps", "style": 2, "placeholder": "1. Open the queue\n2. Click Join", "min_length": 10, "max_length": 1000 } },
+      { "type": 18, "label": "Game version", "description": "Optional.", "component": { "type": 4, "custom_id": "version", "style": 1, "required": false, "value": "2.4.1" } },
+      { "type": 18, "label": "Anything else?", "component": { "type": 4, "custom_id": "extra", "style": 2, "required": false, "value": "It happens on both PC and mobile.\nRestarting the game fixes it for a while." } }
+    ]
+  }
+}

@@ -11,6 +11,8 @@
  *   __dv.show(__dv.dump(__dv.msg("01-markdown")))      // structure, styles and rects of a message
  *   await __dv.measureBaseThemes()                      // TABLE rows for src/themes.ts
  *   await __dv.measurePresets()                         // PRESETS entries (theme preview panel open)
+ *   await __dv.measureModalThemes()                     // modal TABLE rows (/vis-modal-choices open)
+ *   await __dv.capturePresetStyles()                    // then measureModalPresets(): PRESET_MODAL_TOKENS
  *   __dv.cleanup()                                      // remove everything this file added
  */
 (() => {
@@ -268,6 +270,106 @@
         );
       }
     } finally {
+      unfreeze();
+    }
+    return dv.show(out.join("\n"));
+  };
+
+  /**
+   * [token, element, CSS property, pseudo-element] for the modal tokens, read from the open modal.
+   * Open /vis-modal-choices (test/fixtures/modals/03-choices.json) first: it is the fixture with
+   * radio buttons, checkboxes and a required marker.
+   */
+  dv.modalProbes = () => {
+    const d = [...document.querySelectorAll('[role="dialog"]')].pop();
+    const q = (s) => d?.querySelector(s) ?? null;
+    // Every option holds the dot or check mark; the state is on the option's hidden <input>.
+    const option = (kind, checked) =>
+      [...(d?.querySelectorAll(`label[class*="${kind}"]`) ?? [])].find((l) => l.querySelector("input")?.checked === checked) ?? null;
+    const radioOff = option("radioGroupOption", false)?.querySelector('[class*="outerRadioBase"]') ?? null;
+    const radioOn = option("radioGroupOption", true)?.querySelector('[class*="outerRadioBase"]') ?? null;
+    const checkOff = option("checkboxOption", false)?.querySelector('[class*="checkboxIndicator"]') ?? null;
+    const warning = q('[class*="container"][class*="warning"]');
+    return [
+      ["modal-scrim", document.querySelector('[class*="scrim"]'), "background-color"],
+      ["modal-bg", q('[class*="container"][class*="size-"]'), "background-color"],
+      ["modal-close", q("header button"), "color"],
+      ["warning-border", warning, "border-top-color"],
+      ["text-danger", q('[class*="required"]'), "color"],
+      ["control-border", radioOff, "stroke"],
+      ["control-on-border", radioOn, "stroke"],
+      ["radio-off-bg", radioOff, "fill"],
+      ["checkbox-off-bg", checkOff, "background-color"],
+    ];
+  };
+
+  /** measureBaseThemes for the open modal: prints TABLE rows for the modal tokens. */
+  dv.measureModalThemes = async () => {
+    if (!document.querySelector('[role="dialog"]')) return "Open /vis-modal-choices first.";
+    const saved = dv.tokenProbes;
+    dv.tokenProbes = dv.modalProbes;
+    try {
+      return await dv.measureBaseThemes();
+    } finally {
+      dv.tokenProbes = saved;
+    }
+  };
+
+  /**
+   * Step 1 of measuring the colour themes' modal tokens. With the "Preview Theme" panel open,
+   * clicks every colour theme and keeps its theme CSS in page memory (lost on reload). Then click
+   * Exit Preview, open /vis-modal-choices, and run measureModalPresets without reloading.
+   */
+  dv.capturePresetStyles = async () => {
+    const names = [...document.querySelectorAll("[role=radio]")].map((r) => r.getAttribute("aria-label")).filter((n) => n && n !== "Custom Theme");
+    const current = () => [...document.querySelectorAll("style")].find((s) => /\.custom-theme-background\s*\{/.test(s.textContent))?.textContent ?? "";
+    dv.presetStyles = {};
+    for (const label of names) {
+      const before = current();
+      document.querySelector(`[role=radio][aria-label="${label}"]`).click();
+      // The theme CSS takes a varying time to swap; wait until it has changed.
+      for (let t = 0; current() === before && t < 4000; t += 100) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 400));
+      const base = document.documentElement.classList.contains("theme-light") ? "light" : "ash";
+      dv.presetStyles[label] = { base, style: current() };
+    }
+    return `Captured ${Object.keys(dv.presetStyles).length} colour themes. Click Exit Preview, open /vis-modal-choices and run measureModalPresets.`;
+  };
+
+  /**
+   * Step 2: with a modal open, replays each captured colour theme in the page (the account is not
+   * touched) and prints PRESET_MODAL_TOKENS entries for src/theme-presets.ts.
+   */
+  dv.measureModalPresets = async () => {
+    if (!dv.presetStyles) return "Run capturePresetStyles first.";
+    if (!document.querySelector('[role="dialog"]')) return "Open /vis-modal-choices first.";
+    const html = document.documentElement;
+    const els = [html, ...document.querySelectorAll('[class*="theme-"]')];
+    const orig = els.map((e) => e.className);
+    const style = document.createElement("style");
+    document.head.appendChild(style);
+    const unfreeze = freeze();
+    const out = [];
+    try {
+      for (const [label, { base, style: css }] of Object.entries(dv.presetStyles)) {
+        const cls = base === "light" ? ["theme-light", "images-light"] : ["theme-dark", "theme-darker", "images-dark"];
+        els.forEach((e) => {
+          [...e.classList].filter((c) => /^theme-|^images-/.test(c)).forEach((c) => e.classList.remove(c));
+          cls.forEach((c) => e.classList.add(c));
+        });
+        html.classList.add("custom-theme-background");
+        style.textContent = css;
+        await frame();
+        const tokens = read(dv.modalProbes().filter(([t]) => ["modal-bg", "modal-scrim", "warning-border", "text-danger"].includes(t)));
+        const id = label
+          .replace(/ Theme$/, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-");
+        out.push(`  "${id}": "${Object.entries(tokens).map(([k, v]) => `${k}=${v}`).join(" ")}",`);
+      }
+    } finally {
+      els.forEach((e, i) => (e.className = orig[i]));
+      style.remove();
       unfreeze();
     }
     return dv.show(out.join("\n"));

@@ -28,6 +28,9 @@ export const ComponentType = {
   Container: 17,
   Label: 18,
   FileUpload: 19,
+  RadioGroup: 21,
+  CheckboxGroup: 22,
+  Checkbox: 23,
 } as const;
 
 export const ButtonStyle = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5, Premium: 6 } as const;
@@ -88,6 +91,18 @@ export interface Component {
   required?: boolean;
   min_length?: number;
   max_length?: number;
+  // file upload (modal)
+  file_types?: string[];
+  // checkbox (modal)
+  default?: boolean;
+  [key: string]: unknown;
+}
+
+/** A modal, as in the data of a MODAL (type 9) interaction response. */
+export interface ModalPayload {
+  custom_id: string;
+  title: string;
+  components: Component[];
   [key: string]: unknown;
 }
 

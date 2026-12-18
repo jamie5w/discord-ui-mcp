@@ -63,7 +63,11 @@ function defaultValueParts(v: { id: string; type: string }, size: number, mentio
   };
 }
 
-function renderSelect(s: Component, mentions: MentionContext): string {
+/**
+ * A select menu. In a modal (inModal), an empty multi-select of users, roles or channels shows its
+ * placeholder in the search input of the multi layout, as Discord's modal form selects do.
+ */
+export function renderSelect(s: Component, mentions: MentionContext, inModal = false): string {
   const disabled = s.disabled ? " disabled" : "";
   const multi = (s.max_values ?? 1) > 1;
   if (s.type === ComponentType.StringSelect) {
@@ -89,6 +93,12 @@ function renderSelect(s: Component, mentions: MentionContext): string {
 
   // User, role, mentionable and channel selects are searchable.
   const values = (s.default_values ?? []).slice(0, Math.max(1, s.max_values ?? 1));
+  if (values.length === 0 && inModal && multi) {
+    return (
+      `<div class="select searchable multi${disabled}"><div class="search"><div class="pills-value">` +
+      `<span class="pills-placeholder">${esc(s.placeholder ?? "Make a selection")}</span></div></div><div class="icons">${CHEVRON}</div></div>`
+    );
+  }
   if (values.length === 0) {
     const placeholder = s.placeholder ?? "Make a selection";
     return `<div class="select searchable${disabled}"><div class="search"><span class="search-placeholder">${esc(placeholder)}</span></div><div class="icons">${CHEVRON}</div></div>`;

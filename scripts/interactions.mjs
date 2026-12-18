@@ -5,11 +5,12 @@
  * can be measured. Runs until stopped (Ctrl+C) or for --seconds N.
  *
  * Reads BOT_TOKEN and TESTING_GUILD (or --guild <id>) from .env / the environment, and
- * TESTING_CHANNEL, TEST_USER and TEST_ROLE for the fixtures' {{...}} placeholders.
+ * TESTING_CHANNEL, TEST_USER and TEST_ROLE for the fixtures' {{...}} placeholders ({{BOT}} is the bot).
  *
  * Commands: one per fixture in test/fixtures with an `interaction` field, named after it and
- * answered with the fixture's message (e.g. /vis-ephemeral). Button presses get a short
- * ephemeral reply.
+ * answered with the fixture's message (e.g. /vis-ephemeral), and one per modal fixture in
+ * test/fixtures/modals, answered by opening its modal (e.g. /vis-modal-text). Button presses
+ * and modal submits get a short ephemeral reply.
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
@@ -42,19 +43,28 @@ async function api(method, path, body) {
 }
 
 const EPHEMERAL = 1 << 6;
+const me = await api("GET", "/users/@me");
 // Replies come from the fixtures that have an `interaction` field.
 const fixtureDir = join(root, "test", "fixtures");
-const RESPONSES = {};
-for (const f of (await readdir(fixtureDir)).filter((f) => f.endsWith(".json")).sort()) {
-  const raw = (await readFile(join(fixtureDir, f), "utf8"))
+const fill = (raw) =>
+  raw
     .replaceAll("{{CHANNEL}}", process.env.TESTING_CHANNEL ?? "")
+    .replaceAll("{{BOT}}", me.id)
     .replaceAll("{{USER}}", process.env.TEST_USER ?? "")
     .replaceAll("{{ROLE}}", process.env.TEST_ROLE ?? "");
-  const fixture = JSON.parse(raw);
-  if (fixture.interaction) RESPONSES[fixture.interaction.name] = fixture.message;
+const jsonFiles = async (dir) => (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
+/** Command name -> interaction callback (type 4: message reply, type 9: modal). */
+const RESPONSES = {};
+for (const f of await jsonFiles(fixtureDir)) {
+  const fixture = JSON.parse(fill(await readFile(join(fixtureDir, f), "utf8")));
+  if (fixture.interaction) RESPONSES[fixture.interaction.name] = { type: 4, data: fixture.message };
+}
+const modalDir = join(fixtureDir, "modals");
+for (const f of await jsonFiles(modalDir)) {
+  const fixture = JSON.parse(fill(await readFile(join(modalDir, f), "utf8")));
+  RESPONSES[fixture.command] = { type: 9, data: fixture.modal };
 }
 
-const me = await api("GET", "/users/@me");
 await api(
   "PUT",
   `/applications/${me.id}/guilds/${guild}/commands`,
@@ -76,15 +86,21 @@ ws.addEventListener("message", async (ev) => {
   } else if (op === 0 && t === "READY") {
     console.error(`connected as ${d.user.username}; waiting for commands`);
   } else if (op === 0 && t === "INTERACTION_CREATE") {
-    const data =
+    const response =
       d.type === 2
         ? RESPONSES[d.data.name]
         : d.type === 3
-          ? { flags: EPHEMERAL, content: `You pressed \`${d.data.custom_id}\`.` }
-          : undefined;
-    if (!data) return;
+          ? { type: 4, data: { flags: EPHEMERAL, content: `You pressed \`${d.data.custom_id}\`.` } }
+          : d.type === 5
+            ? { type: 4, data: { flags: EPHEMERAL, content: `Submitted \`${d.data.custom_id}\`.` } }
+            : undefined;
+    if (!response) return;
     try {
-      await api("POST", `/interactions/${d.id}/${d.token}/callback`, { type: 4, data });
+      await api("POST", `/interactions/${d.id}/${d.token}/callback`, response);
+      if (response.type === 9) {
+        console.log(JSON.stringify({ command: d.data.name, modal: response.data.custom_id }));
+        return;
+      }
       const msg = await api("GET", `/webhooks/${d.application_id}/${d.token}/messages/@original`);
       console.log(JSON.stringify({ command: d.data.name ?? d.data.custom_id, message_id: msg.id }));
     } catch (err) {

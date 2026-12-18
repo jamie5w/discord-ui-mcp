@@ -1,0 +1,15 @@
+{
+  "description": "Checks: a heading first, short input without description, paragraph with description, multi user select with defaults, checkbox with a description",
+  "command": "vis-modal-checks",
+  "modal": {
+    "custom_id": "vis_modal_checks",
+    "title": "Checks",
+    "components": [
+      { "type": 10, "content": "# Big heading\nBody text under it." },
+      { "type": 18, "label": "Nickname", "component": { "type": 4, "custom_id": "nick", "style": 1, "required": false } },
+      { "type": 18, "label": "Bio", "description": "Tell people about yourself.", "component": { "type": 4, "custom_id": "bio", "style": 2, "required": false } },
+      { "type": 18, "label": "Teammates", "component": { "type": 5, "custom_id": "mates", "max_values": 3, "default_values": [{ "id": "{{BOT}}", "type": "user" }] } },
+      { "type": 18, "label": "Subscribe", "description": "Get a DM when the next cup opens.", "component": { "type": 23, "custom_id": "sub", "default": true } }
+    ]
+  }
+}

@@ -6,7 +6,7 @@
  * Token names are this project's own; each maps to one visual role in the renderer.
  */
 
-import { PRESETS, flattenBackground, parsePresetTokens } from "./theme-presets.js";
+import { PRESETS, PRESET_MODAL_TOKENS, flattenBackground, parsePresetTokens } from "./theme-presets.js";
 
 export const TOKEN_DESCRIPTIONS = {
   "bg-chat": "Chat/message list background (with a gradient: a solid stand-in used where a flat colour is needed)",
@@ -66,6 +66,15 @@ export const TOKEN_DESCRIPTIONS = {
   "command-bg": "Command name chip in the \"used /command\" line",
   "command-fg": "Command name chip text",
   "select-chip-bg": "Chosen-value tags and pills in multi-select menus",
+  "modal-bg": "Modal background",
+  "modal-scrim": "Dimmed layer behind a modal",
+  "modal-close": "Modal close (X) icon",
+  "warning-border": "Border of the modal's submission warning",
+  "text-danger": "Required asterisk and error text in modals",
+  "control-border": "Unchecked radio and checkbox border",
+  "control-on-border": "Checked radio and checkbox border",
+  "radio-off-bg": "Unchecked radio button fill",
+  "checkbox-off-bg": "Unchecked checkbox fill",
 } as const;
 
 export type ThemeToken = keyof typeof TOKEN_DESCRIPTIONS;
@@ -130,6 +139,16 @@ const TABLE: Record<ThemeToken, [string, string, string, string]> = {
   "command-bg": ["#5865f23d", "#5865f23d", "#5865f23d", "#5865f23d"],
   "command-fg": ["#76aff6", "#4d96ee", "#2781e7", "#006dd4"],
   "select-chip-bg": ["#36373e", "#202024", "#000000", "#fbfbfb"],
+  // Modals (measured with the test fixtures in test/fixtures/modals).
+  "modal-bg": ["#393a41", "#242429", "#0a0a0c", "#ffffff"],
+  "modal-scrim": ["#000000b8", "#000000b8", "#000000b8", "#00000085"],
+  "modal-close": ["#c5c6ca", "#abacb2", "#96979e", "#595a63"],
+  "warning-border": ["#f8a30052", "#f8a30052", "#f8a300b8", "#f8a3005c"],
+  "text-danger": ["#ffa09b", "#f87e7a", "#eb5f5e", "#b92733"],
+  "control-border": ["#97979fa3", "#97979fa3", "#97979fa3", "#84858d"],
+  "control-on-border": ["#97979f1f", "#97979f1f", "#97979f33", "#97979f47"],
+  "radio-off-bg": ["#00000014", "#00000014", "#00000014", "#97979f0a"],
+  "checkbox-off-bg": ["#00000014", "#00000014", "#00000014", "#0000000a"],
 };
 
 export const BUILTIN_THEMES = ["dark", "ash", "onyx", "light"] as const;
@@ -172,7 +191,7 @@ export function themeTokens(name: string): ThemeTokens {
   if ((BUILTIN_THEMES as readonly string[]).includes(name)) return builtinTokens(name as BuiltinTheme);
   const p = PRESETS[name];
   if (!p) throw new Error(`Unknown theme "${name}". Call list_themes for the theme names.`);
-  const measured = parsePresetTokens(p.tokens) as Partial<ThemeTokens>;
+  const measured = { ...parsePresetTokens(p.tokens), ...parsePresetTokens(PRESET_MODAL_TOKENS[name] ?? "") } as Partial<ThemeTokens>;
   return {
     ...builtinTokens(p.base),
     ...measured,

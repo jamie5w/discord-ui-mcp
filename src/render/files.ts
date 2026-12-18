@@ -3,7 +3,9 @@
  * component) and text previews (text/code attachments), as measured in Discord.
  */
 import type { Attachment } from "../types.js";
+import { readFile } from "node:fs/promises";
 import { esc, formatBytes } from "./util.js";
+import { localPath } from "./local-files.js";
 
 const DOC_BODY =
   '<path fill="#d3d6fd" d="M72 29.3v60.3c0 2.24 0 3.36-.44 4.22a4 4 0 0 1-1.74 1.74c-.86.44-1.98.44-4.22.44H6.4c-2.24 0-3.36 0-4.22-.44a4 4 0 0 1-1.74-1.74C0 92.96 0 91.84 0 89.6V6.4c0-2.24 0-3.36.44-4.22A4 4 0 0 1 2.18.44C3.04 0 4.16 0 6.4 0h36.3c1.96 0 2.94 0 3.86.22.5.12.98.28 1.44.5V17.6c0 2.24 0 3.36.44 4.22a4 4 0 0 0 1.74 1.74c.86.44 1.98.44 4.22.44h16.88c.22.46.38.94.5 1.44.22.92.22 1.9.22 3.86Z"/>' +
@@ -59,7 +61,7 @@ export function renderTextPreview(a: Attachment & { text: string }): string {
 }
 
 /**
- * Fetches the text of a text attachment for its preview: from `text`, a data: URL, or an http(s) URL.
+ * Fetches the text of a text attachment for its preview: from `text`, a data: URL, an http(s) URL or a local file.
  * Returns undefined when it cannot be read; the attachment is then shown as a file card.
  */
 export async function loadAttachmentText(a: Attachment & { text?: string }, url: string | undefined): Promise<string | undefined> {
@@ -78,6 +80,8 @@ export async function loadAttachmentText(a: Attachment & { text?: string }, url:
       const buf = new Uint8Array(await res.arrayBuffer());
       return new TextDecoder().decode(buf.slice(0, 64 * 1024));
     }
+    const path = localPath(url);
+    if (path) return new TextDecoder().decode((await readFile(path)).subarray(0, 64 * 1024));
   } catch {
     return undefined;
   }

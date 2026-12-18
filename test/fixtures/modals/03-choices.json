@@ -1,0 +1,22 @@
+{
+  "description": "Radio group, checkbox group, checkbox and file upload in Labels, with a Text Display",
+  "command": "vis-modal-choices",
+  "modal": {
+    "custom_id": "vis_modal_choices",
+    "title": "Tournament sign-up",
+    "components": [
+      { "type": 10, "content": "## Spring Cup\nSign-ups close on Friday." },
+      { "type": 18, "label": "Region", "component": { "type": 21, "custom_id": "region", "options": [
+        { "label": "Europe", "value": "eu", "description": "Servers in Frankfurt", "default": true },
+        { "label": "North America", "value": "na" },
+        { "label": "Asia", "value": "asia" }
+      ] } },
+      { "type": 18, "label": "Available days", "description": "Pick every day you can play.", "component": { "type": 22, "custom_id": "days", "required": false, "options": [
+        { "label": "Saturday", "value": "sat", "default": true },
+        { "label": "Sunday", "value": "sun", "description": "Finals day" }
+      ] } },
+      { "type": 18, "label": "Rules", "component": { "type": 23, "custom_id": "rules", "default": false } },
+      { "type": 18, "label": "Team logo", "description": "PNG or JPG, up to 2 files.", "component": { "type": 19, "custom_id": "logo", "required": false, "max_values": 2 } }
+    ]
+  }
+}

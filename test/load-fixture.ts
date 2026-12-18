@@ -13,7 +13,8 @@
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { MentionContext, RenderMessageInput } from "../src/types.js";
+import type { MentionContext, ModalPayload, RenderMessageInput } from "../src/types.js";
+import type { ModalOptions } from "../src/render/modal.js";
 
 export const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
@@ -53,5 +54,19 @@ export async function loadFixture(name: string): Promise<{ input: RenderMessageI
       interaction: fixture.interaction,
     },
     context: { ...BASE_CONTEXT, attachments },
+  };
+}
+
+/**
+ * Loads a modal fixture (test/fixtures/modals/*.json): { command, modal }. The bot's slash
+ * command /<command> opens the modal in the test server (scripts/interactions.mjs).
+ */
+export async function loadModalFixture(name: string): Promise<{ modal: ModalPayload; options: ModalOptions; context: MentionContext }> {
+  const file = name.endsWith(".json") ? name : `${name}.json`;
+  const fixture = JSON.parse(fillPlaceholders(await readFile(join(FIXTURE_DIR, "modals", file), "utf8")));
+  return {
+    modal: fixture.modal,
+    options: { application: { name: "Testing Application", id: IDS.BOT } },
+    context: BASE_CONTEXT,
   };
 }
