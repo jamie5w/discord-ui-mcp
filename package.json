@@ -34,8 +34,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "start": "node dist/index.js",
-    "dev": "tsx src/index.ts",
+    "start": "node dist/cli.js serve",
+    "dev": "tsx src/cli.ts serve",
     "fetch-fonts": "tsx src/cli.ts fetch-fonts",
     "send-fixtures": "node scripts/send-fixtures.mjs",
     "interactions": "node scripts/interactions.mjs",

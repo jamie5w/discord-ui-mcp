@@ -758,6 +758,21 @@ server.registerPrompt(
 );
 
 async function main() {
+	// dist/index.js is the server alone; dist/cli.js handles commands. Refuse
+	// anything else rather than ignore it and sit waiting on stdin.
+	const arg = process.argv[2];
+	if (arg !== undefined && arg !== "serve") {
+		console.error(`Unknown argument "${arg}". For setup, run: npx discord-visualiser-mcp init`);
+		process.exit(1);
+	}
+	if (arg === undefined && process.stdin.isTTY) {
+		console.error(
+			"This is the discord-visualiser MCP server, which your MCP client starts for you.\n" +
+				"To set it up, run: npx discord-visualiser-mcp init\n" +
+				"To run the server in this terminal anyway, add the argument: serve",
+		);
+		process.exit(1);
+	}
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
 	const shutdown = async () => {
