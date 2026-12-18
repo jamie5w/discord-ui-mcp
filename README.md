@@ -5,20 +5,10 @@
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 
-Trying to build an application on Discord using Generative AI tools but find that they're actually quite bad at getting UI right? This MCP server gives LLMs the gift of sight, allowing them to see what Discord messages will look like *before* your bot sends it.
+AI tools are bad at Discord UI because they can't see it. This MCP server lets them preview Discord messages, embeds, components and modals as images that match the Discord client, *before* your bot sends them.
 
 > [!NOTE]
-> This project is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc. It is an independent MCP tool built to make developing for Discord much less painful.
-
-## Why
-
-Building anything visual for a Discord bot means a slow loop: change the embed or component JSON, restart the bot, run the command in a test server, look at it, notice the button row wraps badly on narrow screens, and go round again. Components V2 made layouts more capable and the loop longer.
-
-Coding agents have it worse. They write message payloads all day but can't see Discord, so they guess at how a container, a media gallery or a section accessory will lay out, and you find out when it ships.
-
-The renderer is close enough to Discord's UI to trust it for layout decisions. The renderer runs in Chromium, the same engine as the Discord desktop and web clients, with Discord's own fonts. Every size, gap and colour was measured from the live Discord client rather than eyeballed, and the test suite checks element positions against those measurements to within half a pixel.
-
-It covers regular messages and markdown, embeds, legacy buttons and selects, Components V2 (containers, sections, media galleries, separators, files), slash command replies, ephemeral messages, modals, mentions, reactions and attachments. It renders all four base themes (Dark, Ash, Onyx, Light), every Nitro colour theme, and custom themes. See [limitations](#limitations).
+> This project is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc.
 
 ## Quick start
 
@@ -28,13 +18,15 @@ You need [Node.js](https://nodejs.org) 20 or newer. Open a terminal (PowerShell 
 npx discord-visualiser-mcp init
 ```
 
-The setup adds the visualiser directly to the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. Along the way it:
+The setup adds the visualiser directly into the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. It also:
 
-- **Checks for a browser.** Discord's app is built on Chromium, so the visualiser draws each message in Chrome or Edge to get Discord's exact layout and text wrapping. It runs in the background. Windows always has Edge; if you have neither, the setup offers to download Chromium (about 100 MB).
-- **Downloads Discord's font.** Previews need Discord's gg sans font to look like Discord. It belongs to Discord, so it isn't bundled; the setup fetches your own copy. You can skip this, but text will use a fallback font.
+- **Checks for a browser.** Discord's desktop app is itself a Chromium browser, so drawing each message in Chrome or Edge is the only way to get Discord's exact layout and text wrapping. It runs hidden in the background. Windows always has Edge; if you have neither, the setup offers to download Chromium (about 100 MB).
+- **Downloads Discord's font.** Other fonts wrap text differently. Discord's gg sans can't be bundled, so the setup downloads your own copy.
 - **Renders a test message** to check everything works.
 
 Restart your AI application and ask for Discord messages as usual. It previews them as it builds them.
+
+It covers markdown, embeds, buttons and selects, Components V2, slash command replies, ephemeral messages, modals, mentions, reactions and attachments, in every Discord theme. Sizes and colours are measured from the live Discord client. See [limitations](#limitations).
 
 **Please take a second to [star the repo](https://github.com/jamie5w/discord-visualiser-mcp) so other Discord developers can find it.**
 
@@ -60,14 +52,14 @@ On Windows, use `"command": "cmd"` and put `"/c", "npx"` at the start of `args`.
 
 </details>
 
-## What your agent does with it
+## What your AI application does with it
 
-The server tells the agent how to use it as soon as it connects (through MCP server instructions, which Claude Code, Claude Desktop and most other AI applications pass on). Whenever the agent builds or changes a message, embed, component layout or modal that Discord users will see, it:
+The server tells your AI application how to use it as soon as it connects. Whenever it builds or changes a message, embed, component layout or modal that Discord users will see, it:
 
 1. Renders it with realistic content.
 2. Fixes anything hard to read, cluttered or that Discord would reject, and renders again until it looks right.
 3. Checks it in light and dark themes, then asks if you want to see the Nitro colour themes or others.
-4. Shows you the final preview of each message or modal when it's done. Every render is saved as a PNG (in your temp folder unless the agent picks a path), so there's always a file to open.
+4. Shows you the final preview of each message or modal when it's done. Every render is saved as a PNG (in your temp folder unless the AI picks a path), so there's always a file to open.
 
 To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, `/mcp__discord-visualiser__design_discord_ui`).
 

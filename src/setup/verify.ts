@@ -18,7 +18,7 @@ export async function renderTestImage(): Promise<{ path: string; warnings: strin
                 type: 17,
                 accent_color: 0x5865f2,
                 components: [
-                  { type: 10, content: "## discord-visualiser is ready\nYour agent can now see Discord messages before your bot sends them." },
+                  { type: 10, content: "## discord-visualiser is ready\nYour AI applications can now see Discord messages before your bot sends them." },
                   { type: 14, divider: true, spacing: 1 },
                   {
                     type: 1,

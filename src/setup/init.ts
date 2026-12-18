@@ -43,8 +43,9 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   // 1. Browser
   p.log.step(
     "Browser\n" +
-      "Discord's app is built on Chromium, so the visualiser draws each message in Chrome or Edge\n" +
-      "to get Discord's exact layout and text wrapping. It runs in the background; no window opens.",
+      "Why: Discord's desktop app is itself a Chromium browser. Drawing each message in Chrome or\n" +
+      "Edge is the only way to get Discord's exact layout and text wrapping. It runs hidden in the\n" +
+      "background and no window opens.",
   );
   const s = p.spinner();
   s.start("Looking for Chrome, Edge or Chromium");
@@ -77,8 +78,9 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   } else {
     p.log.step(
       "Discord's font\n" +
-        "Previews need Discord's gg sans font to look and wrap like Discord. It belongs to Discord,\n" +
-        "so it isn't bundled; this downloads your own copy from discord.com. It stays on this computer.",
+        "Why: Discord's text uses its own gg sans font, and other fonts wrap lines differently.\n" +
+        "It belongs to Discord, so it can't be bundled; this downloads your own copy from\n" +
+        "discord.com. It stays on this computer.",
     );
     const wanted = ask
       ? exitIfCancelled(await p.confirm({ message: `Download Discord's fonts to ${dir}?`, initialValue: true }))
@@ -100,8 +102,9 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   // 3. AI applications
   p.log.step(
     "AI applications\n" +
-      "This adds the visualiser to the AI apps you already use, so they can preview Discord messages.\n" +
-      "Only its own entry is added to each app's settings, and a .bak copy of the file is kept.",
+      "Why: so you don't have to edit any settings by hand. This adds the visualiser directly to the\n" +
+      "AI applications you already use, so they can preview Discord messages while they build them.\n" +
+      "Only its own entry is added to each application's settings, and a .bak copy of the file is kept.",
   );
   const mode = detectLaunchMode();
   const server = serverCommand(mode);
@@ -158,7 +161,8 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
 
   // 4. Verify
   if (browser.ok) {
-    s.start("Rendering a test message to check everything works");
+    p.log.step("Test render\nWhy: one sample message proves the browser and font work together.");
+    s.start("Rendering a test message");
     try {
       const result = await renderTestImage();
       s.stop(`Test render saved to ${result.path}`);
@@ -173,7 +177,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   const restart = done.length ? `Restart ${done.join(", ")}, then ask` : "Once it's added to your AI application, ask";
   p.note(
     `${restart} something like:\n"Add a /profile command that shows the user's stats."\n` +
-      "The agent previews the reply as it builds it.\n\n" +
+      "It previews the reply as it builds it.\n\n" +
       `Check your setup any time with: npx discord-visualiser-mcp doctor`,
     "Next steps",
   );
