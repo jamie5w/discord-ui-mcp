@@ -36,6 +36,11 @@ function option(args: string[], name: string): string | undefined {
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
 
+  if (args.includes("--help") || args.includes("-h")) {
+    console.log(HELP);
+    return;
+  }
+
   if (command === "serve" || (command === undefined && !process.stdin.isTTY)) {
     await import("./index.js");
     return;
