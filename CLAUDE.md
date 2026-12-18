@@ -101,7 +101,7 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 ### 7. Verify
 
 1. `npm test`. Every geometry case must be within 0.55px of Discord.
-2. `npm run render -- out ash 1264`, then compare the PNGs with screenshots of the same fixtures in Discord (use `zoom` on small regions). For a numeric check, use the `compare_images` tool.
+2. `npm run render -- out ash 1264`, then compare the PNGs with screenshots of the same fixtures in Discord (use `zoom` on small regions). For a numeric check, run `npm run compare -- <render.png> <screenshot.png> [diff.png]`.
 3. `npm run render -- out <colour-theme> 900 <filter>` for a couple of colour themes.
 4. `npm run build && node scripts/smoke.mjs out` for the end-to-end MCP check.
 5. Clean up: run `__dv.cleanup()` in the page, stop the interactions bot, and close any tab you opened.

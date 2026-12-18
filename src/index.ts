@@ -2,17 +2,15 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { MAX_PANELS, renderMatrix, renderMessages, renderModal, renderModalMatrix, type MatrixPanel, type RenderOptions, type RenderResult } from "./render/index.js";
 import { closeBrowser } from "./render/browser.js";
 import { validateMessage, validateModal, type ValidationResult } from "./validate.js";
-import { comparePngs } from "./compare.js";
-import { BUILTIN_THEMES, THEME_NAMES, TOKEN_DESCRIPTIONS, themeInfo, themeTokens, type ThemeInput } from "./themes.js";
+import { BUILTIN_THEMES, THEME_NAMES, TOKEN_DESCRIPTIONS, type ThemeInput } from "./themes.js";
 import { PRESETS } from "./theme-presets.js";
-import { fontDir, loadFontCss } from "./fonts.js";
-import type { MessagePayload, ModalPayload, RenderMessageInput } from "./types.js";
+import type { ModalPayload, RenderMessageInput } from "./types.js";
 
 const VERSION = "0.1.0";
 
@@ -110,7 +108,10 @@ const themeSchema = z.union([
   z.string(),
   z.object({
     base: z.string().optional().describe("Theme to start from. Default dark."),
-    tokens: z.record(z.string(), z.string()).optional().describe("Token overrides, e.g. {\"bg-chat\": \"#101014\"}. See list_themes for token names."),
+    tokens: z
+      .record(z.string(), z.string())
+      .optional()
+      .describe(`Colour overrides by token, e.g. {"bg-chat": "#101014"}. Tokens: ${Object.keys(TOKEN_DESCRIPTIONS).join(", ")}.`),
   }),
 ]);
 
@@ -292,7 +293,6 @@ HOW TO USE IT
 4. When the work is done, show the user the final preview of every message or modal you built or changed. The user cannot see your tool results, so a preview you only looked at doesn't count. Every render is saved as a PNG and its path is in the result (pass output_path to choose where, such as a previews folder in the project). In your final reply, include each final image, or its file path if you can't show images, with one line on what it shows.
 
 TIPS
-- validate checks Discord's limits without rendering; it is a quick check, not a substitute for looking.
 - Mentions render as names when you pass context.users, context.roles or context.channels.
 - Image url fields accept local file paths, so you can preview with the project's own assets.
 - Set author (name, avatar_url) to the bot's real name and avatar so the preview looks like the real thing.`;
@@ -428,93 +428,6 @@ server.registerTool(
         issues,
         `${modal.custom_id || "modal"}-grid`,
       );
-    } catch (err) {
-      return errorResult(err);
-    }
-  },
-);
-
-server.registerTool(
-  "validate",
-  {
-    title: "Validate a Discord message or modal",
-    description:
-      "Checks a message payload or a modal against Discord's API limits and component rules, without rendering it. Faster than rendering; " +
-      "use it in loops or for quick checks. It can't tell you whether a design looks good, so still render user-facing work before you finish. " +
-      "Pass exactly one of message or modal.",
-    inputSchema: {
-      message: messageSchema.optional(),
-      modal: modalSchema.optional(),
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  async ({ message, modal }) => {
-    if ((message === undefined) === (modal === undefined)) return errorResult(new Error("Pass exactly one of message or modal."));
-    const result = message ? validateMessage(message as MessagePayload) : validateModal(modal as ModalPayload);
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
-  },
-);
-
-server.registerTool(
-  "list_themes",
-  {
-    title: "List themes and theme tokens",
-    description:
-      "Lists the Discord themes (Dark, Ash, Onyx, Light and the Nitro colour themes) and the colour tokens a custom theme can override. " +
-      "Pass theme for one theme's token values, or include_tokens for every theme's.",
-    inputSchema: {
-      theme: z.enum(THEME_NAMES).optional().describe("Return only this theme, with its token values."),
-      include_tokens: z.boolean().optional().describe("Include every theme's token values (long). Default false."),
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  async ({ theme, include_tokens }) => {
-    if (theme) {
-      return { content: [{ type: "text", text: JSON.stringify({ name: theme, ...themeInfo(theme), tokens: themeTokens(theme) }, null, 2) }] };
-    }
-    const fonts = await loadFontCss();
-    const out = {
-      themes: THEME_NAMES.map((t) => ({ name: t, ...themeInfo(t), ...(include_tokens ? { tokens: themeTokens(t) } : {}) })),
-      tokens: TOKEN_DESCRIPTIONS,
-      custom_theme_example: { base: "dark", tokens: { "bg-chat": "#101014", "embed-bg": "#1c1c22" } },
-      fonts: fonts.warning ? { status: "missing", detail: fonts.warning } : { status: "ok", directory: fontDir() },
-    };
-    return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
-  },
-);
-
-server.registerTool(
-  "compare_images",
-  {
-    title: "Compare two PNG images",
-    description:
-      "Compares two PNG files pixel by pixel, e.g. a render against a screenshot of the real Discord client or a previous render. " +
-      "Returns the share of differing pixels and a diff image (differences in red).",
-    inputSchema: {
-      actual_path: z.string().describe("Path to the first PNG."),
-      expected_path: z.string().describe("Path to the reference PNG."),
-      threshold: z.number().min(0).max(1).optional().describe("Per-pixel colour tolerance, 0-1. Default 0.1."),
-      diff_path: z.string().optional().describe("Also save the diff image here."),
-    },
-    annotations: { readOnlyHint: false, openWorldHint: false },
-  },
-  async ({ actual_path, expected_path, threshold, diff_path }) => {
-    try {
-      const r = comparePngs(await readFile(resolve(actual_path)), await readFile(resolve(expected_path)), threshold);
-      if (diff_path) {
-        await mkdir(dirname(resolve(diff_path)), { recursive: true });
-        await writeFile(resolve(diff_path), r.diffPng);
-      }
-      const text = [
-        `Differing pixels: ${r.mismatchedPixels} of ${r.width * r.height} (${r.mismatchPercent.toFixed(3)}%).`,
-        r.sizeMatches
-          ? `Both images are ${r.width}x${r.height}.`
-          : `Sizes differ: actual ${r.actualSize.width}x${r.actualSize.height}, expected ${r.expectedSize.width}x${r.expectedSize.height}; compared the overlapping ${r.width}x${r.height}.`,
-        diff_path ? `Diff saved to ${resolve(diff_path)}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-      return { content: [{ type: "image", data: r.diffPng.toString("base64"), mimeType: "image/png" }, { type: "text", text }] };
     } catch (err) {
       return errorResult(err);
     }

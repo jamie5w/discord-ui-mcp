@@ -100,9 +100,6 @@ To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, 
 |---|---|
 | `render_messages` | Renders one or more messages to a PNG, grouped as in a channel, with a summary of anything Discord would reject. Pass several themes or widths to compare them in one image. |
 | `render_modal` | Renders a modal (the popup form opened by a modal interaction response), including error states, in one theme or several. |
-| `validate` | Checks a message or a modal against Discord's limits and component rules without rendering it. |
-| `list_themes` | Lists the built-in themes, the colour tokens a custom theme can override, and font status. |
-| `compare_images` | Diffs two PNGs, for example a render and a screenshot of the real thing. |
 
 A minimal call to `render_messages`:
 
