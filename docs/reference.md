@@ -31,10 +31,10 @@ Each item can also have:
 | `now` | current time | ISO time to treat as now, for relative and "Today at" timestamps. |
 | `reveal_spoilers` | | Shows spoilered text. |
 | `context` | | What Discord would look up. See [Context](#context). |
-| `output_path` | | Also writes the PNG to this path. |
+| `output_path` | | Where to write the PNG. Default: a new file in `discord-visualiser-mcp/previews` in the system temp folder (or `DISCORD_VISUALISER_PREVIEW_DIR`). The result gives the path. |
 | `include_html` | | Also returns the HTML used to render, without the fonts. |
 
-An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to `output_path`.
+An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to the saved file.
 
 ## Modals
 
@@ -73,8 +73,6 @@ A text input in an action row (1) also renders, because Discord still accepts it
   "theme": "ash"
 }
 ```
-
-`validate` with `modal` checks the same modal without rendering it.
 
 ## Context
 
@@ -116,13 +114,7 @@ Pass several themes or widths and `render_messages` lays out one labelled panel 
 
 ## Validation
 
-The render tools report anything Discord would reject alongside the image. `validate` runs the same checks without rendering, which is faster. Pass exactly one of `message` or `modal`:
-
-```json
-{ "message": { "content": "Hello", "flags": 64 } }
-```
-
-The result lists `errors` (Discord rejects the payload) and `warnings` (allowed, but probably not intended).
+Both tools check the payload against Discord's API limits and component rules, and list anything Discord would reject (errors) or that is allowed but probably not intended (warnings) next to the image.
 
 ## Themes
 
@@ -142,7 +134,7 @@ Start from any theme, colour themes included, and override colour tokens:
 { "theme": { "base": "dark", "tokens": { "bg-gradient": "linear-gradient(135deg, #ff0080, #7928ca)", "bg-overlay": "#000000b3" } } }
 ```
 
-Call `list_themes` with `theme` for one theme's token values, or with `include_tokens` for every theme's.
+The `tokens` description in the tool schema lists every token name. Each theme's values are in `src/themes.ts` (base themes) and `src/theme-presets.ts` (colour themes).
 
 ## Environment variables
 

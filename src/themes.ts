@@ -190,7 +190,7 @@ export function themeInfo(name: string): { label: string; description: string; b
 export function themeTokens(name: string): ThemeTokens {
   if ((BUILTIN_THEMES as readonly string[]).includes(name)) return builtinTokens(name as BuiltinTheme);
   const p = PRESETS[name];
-  if (!p) throw new Error(`Unknown theme "${name}". Call list_themes for the theme names.`);
+  if (!p) throw new Error(`Unknown theme "${name}". Themes: ${THEME_NAMES.join(", ")}.`);
   const measured = { ...parsePresetTokens(p.tokens), ...parsePresetTokens(PRESET_MODAL_TOKENS[name] ?? "") } as Partial<ThemeTokens>;
   return {
     ...builtinTokens(p.base),

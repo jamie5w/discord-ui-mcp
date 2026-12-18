@@ -19,7 +19,8 @@
     "send-fixtures": "node scripts/send-fixtures.mjs",
     "interactions": "node scripts/interactions.mjs",
     "test": "vitest run",
-    "render": "tsx scripts/render-fixtures.ts"
+    "render": "tsx scripts/render-fixtures.ts",
+    "compare": "tsx scripts/compare.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

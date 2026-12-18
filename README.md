@@ -76,12 +76,23 @@ claude mcp add discord-visualiser -- node /full/path/to/discord-visualiser-mcp/d
 }
 ```
 
-Restart the client, then ask it something like "build a Components V2 welcome message for my bot and show me how it looks in light and dark theme."
+Restart the client. That's it: you don't need to mention the visualiser in your prompts. Ask for something like "add a /profile command that shows the user's stats" and the agent previews the reply as it builds it.
 
 **Please take a second to [star the repo](https://github.com/deluxejamie/discord-visualiser-mcp) so other Discord developers can find it.**
 
 ### Optional settings
 - **No Chrome or Edge?** Run `npx playwright install chromium` and the server will use that instead.
+
+## What your agent does with it
+
+The server tells the agent how to use it as soon as it connects (through MCP server instructions, which Claude Code, Claude Desktop and most other clients pass on). Whenever the agent builds or changes a message, embed, component layout or modal that Discord users will see, it:
+
+1. Renders it with realistic content.
+2. Fixes anything hard to read, cluttered or that Discord would reject, and renders again until it looks right.
+3. Checks it in light and dark themes, then asks if you want to see the Nitro colour themes or others.
+4. Shows you the final preview of each message or modal when it's done. Every render is saved as a PNG (in your temp folder unless the agent picks a path), so there's always a file to open.
+
+To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, `/mcp__discord-visualiser__design_discord_ui`).
 
 ## Tools
 
@@ -89,9 +100,6 @@ Restart the client, then ask it something like "build a Components V2 welcome me
 |---|---|
 | `render_messages` | Renders one or more messages to a PNG, grouped as in a channel, with a summary of anything Discord would reject. Pass several themes or widths to compare them in one image. |
 | `render_modal` | Renders a modal (the popup form opened by a modal interaction response), including error states, in one theme or several. |
-| `validate` | Checks a message or a modal against Discord's limits and component rules without rendering it. |
-| `list_themes` | Lists the built-in themes, the colour tokens a custom theme can override, and font status. |
-| `compare_images` | Diffs two PNGs, for example a render and a screenshot of the real thing. |
 
 A minimal call to `render_messages`:
 

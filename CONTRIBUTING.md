@@ -111,7 +111,7 @@ Scroll to the top of the channel so every fixture is in the page. Discord only k
 ### 5. Verify
 
 1. `npm test`. Every geometry case must be within 0.55px of Discord.
-2. `npm run render -- out ash 1264`, and compare the PNGs side by side with Discord. `compare_images` gives a numeric diff.
+2. `npm run render -- out ash 1264`, and compare the PNGs side by side with Discord. `npm run compare -- <render.png> <screenshot.png> [diff.png]` gives a numeric diff.
 3. Render a couple of colour themes too, for example `npm run render -- out sunset 900`.
 4. `npm run build && node scripts/smoke.mjs out`.
 5. Run `__dv.cleanup()` in the Discord tab and stop the interactions bot.
