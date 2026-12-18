@@ -50,14 +50,14 @@
     "@clack/prompts": "^1.9.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@twemoji/api": "^17.0.3",
-    "pixelmatch": "^8.0.0",
     "playwright-core": "^1.66.0",
-    "pngjs": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pngjs": "^6.0.5",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
