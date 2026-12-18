@@ -506,13 +506,13 @@ function errorResult(err: unknown) {
  * Sent to the client when it connects. Clients that support MCP server instructions (Claude Code, Claude Desktop and
  * others) add this to the agent's context, so the agent uses the tools without the user having to ask.
  */
-const INSTRUCTIONS = `discord-ui renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
+const INSTRUCTIONS = `discord-ui renders Discord messages, embeds, components and modals as PNGs which perfectly match the Discord client.
 
-Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Design with the user first, then build:
+Use it whenever you build or change Discord UI that users will see, even if the user didn't ask.
 
 1. Plan what the message or modal needs to show and do.
-2. Render 2 or 3 clearly different design options with realistic content, each in light and dark (theme ["dark", "light"]). Fix anything hard to read or that Discord would reject before showing them.
-3. Show the user every option and ask which they prefer or what to change. They can't see your tool results, so include the images or saved PNG paths. Re-render with their changes until they're happy.
+2. Render 2 or 3 distinct different design options with realistic content in dark mode. If the designs include image generation, you should also render it in light mode. You should make visually appealing, intuitive, and professional interfaces. Any designs which aren't should be fixed before showing it to them.
+3. Show the user every option and ask which they prefer or what to change. They can't see your tool results, so include clickable links to the images. Re-render with their changes until they're happy.
 4. Only then implement the chosen design. Render the payload your code sends and show it as the final preview.
 
 Newer components may not be supported by every Discord library yet. Check that the user's library supports them; if not, tell the user and use an approach it supports, or suggest upgrading if a newer version does.`;
