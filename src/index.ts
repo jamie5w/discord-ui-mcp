@@ -16,6 +16,7 @@ import {
 	type RenderResult,
 } from "./render/index.js";
 import { closeBrowser } from "./render/browser.js";
+import { VERSION } from "./version.js";
 import {
 	validateMessage,
 	validateModal,
@@ -29,8 +30,6 @@ import {
 } from "./themes.js";
 import { PRESETS } from "./theme-presets.js";
 import type { ModalPayload, RenderMessageInput } from "./types.js";
-
-const VERSION = "0.1.0";
 
 // ------------------------------------------------------------------- schemas
 
@@ -395,8 +394,9 @@ function plural(n: number, word: string): string {
 
 /** Where renders without an output_path are saved: a folder in the system temp directory. */
 export const PREVIEW_DIR =
+	process.env.DISCORD_UI_PREVIEW_DIR ??
 	process.env.DISCORD_VISUALISER_PREVIEW_DIR ??
-	join(tmpdir(), "discord-visualiser-mcp", "previews");
+	join(tmpdir(), "discord-ui-mcp", "previews");
 
 let previewCount = 0;
 
@@ -505,24 +505,20 @@ function errorResult(err: unknown) {
  * Sent to the client when it connects. Clients that support MCP server instructions (Claude Code, Claude Desktop and
  * others) add this to the agent's context, so the agent uses the tools without the user having to ask.
  */
-const INSTRUCTIONS = `discord-visualiser renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
+const INSTRUCTIONS = `discord-ui renders Discord messages, embeds, components and modals as PNGs which perfectly match the Discord client.
 
-Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Work out the API payload the code sends and render it.
-Newer components may not be supported by every Discord library yet. Check whether the library supports them and if not, inform the user and then try another approach supported by their library.
-If an updated version of their library supports it, suggest that they upgrade and allow them to decide.
+Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Your objective is to make visually appealing, intuitive and unique designs.
 
-1. Render it with realistic content.
-2. Look at the image as a user would and fix anything that is hard to read, cluttered, truncated or confusing. Fix anything the tool says Discord would reject.
-3. Render again and repeat until the design is user friendly and visually appealing.
-4. Check it in both light and dark themes (theme ["dark", "light"]). Then ask the user if they also want to see it in the Nitro colour themes or other themes.
-5. When you're done, show the user the final preview(s). They can't see your tool results, so include the image or the saved PNG path in your reply.`;
+For each key aspect of the user interface, render a preview in light and dark mode with realistic content. Then critique the image with the objective of improving visual appeal and ease of use, and render again. Once you believe the user will be ecstatic with the design, share the latest previews with them, with links to the image files.
+
+Newer components may not be supported by every Discord library yet. Check that the user's library supports them; if not, tell the user and use an approach it supports, or suggest upgrading if a newer version does.`;
 
 /** Appended to every render result so the loop continues even in clients that don't show the server instructions. */
 const RENDER_NEXT_STEP =
-	"Next: fix anything that looks off and render again. Check light and dark themes, then ask the user if they want other themes. When done, show the user the final preview.";
+	"Next: critique this render for visual appeal and ease of use, and render again until you believe the user will be ecstatic with the design. Then share the latest previews with them, with links to the image files.";
 
 const server = new McpServer(
-	{ name: "discord-visualiser", version: VERSION },
+	{ name: "discord-ui", version: VERSION },
 	{ instructions: INSTRUCTIONS },
 );
 
@@ -532,8 +528,8 @@ server.registerTool(
 		title: "Render Discord messages",
 		description:
 			"Shows what one or more Discord messages will look like, as a PNG that matches the Discord client. Use it whenever you build or change " +
-			"a message, embed or component layout a Discord user will see, even if the user didn't ask: render, look, improve, and render again until " +
-			"the design is user friendly and visually appealing, then show the user the final PNG (its saved path is in the result). " +
+			"a message, embed or component layout a Discord user will see, even if the user didn't ask. Critique each render and refine the design, " +
+			"then show the user the final PNG (its saved path is in the result). " +
 			"Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
 			"text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
 			"channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
@@ -625,8 +621,8 @@ server.registerTool(
 		title: "Render a Discord modal",
 		description:
 			"Shows what a modal (the popup form a MODAL interaction response opens) will look like, as a PNG that matches the Discord client. " +
-			"Use it whenever you build or change a modal, even if the user didn't ask: render, look, improve, and render again until the form is clear " +
-			"and easy to fill in, then show the user the final PNG (its saved path is in the result). It draws the " +
+			"Use it whenever you build or change a modal, even if the user didn't ask. Critique each render and refine the design, then show the " +
+			"user the final PNG (its saved path is in the result). It draws the " +
 			"title, app icon, Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox " +
 			"groups and checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
 			"Pass several themes to compare them side by side. Also reports anything Discord would reject.",
@@ -732,7 +728,7 @@ server.registerPrompt(
 	{
 		title: "Design Discord UI with live previews",
 		description:
-			"Build or improve a Discord message, embed, component layout or modal, previewing and refining it until it looks right.",
+			"Design a Discord message, embed, component layout or modal with live previews.",
 		argsSchema: {
 			request: z
 				.string()
@@ -749,8 +745,8 @@ server.registerPrompt(
 					type: "text",
 					text:
 						`${request}\n\n` +
-						"Preview it with the discord-visualiser tools as you work and keep refining until it is user friendly and visually appealing. " +
-						"Check it in light and dark themes, then ask me if I want to see other themes. When you're done, show me the final preview(s).",
+						"Render it with the discord-ui tools, critique each render for visual appeal and ease of use, and refine it until the design is right. " +
+						"Then show me the latest previews, with links to the image files.",
 				},
 			},
 		],
@@ -758,6 +754,23 @@ server.registerPrompt(
 );
 
 async function main() {
+	// dist/index.js is the server alone; dist/cli.js handles commands. Refuse
+	// anything else rather than ignore it and sit waiting on stdin.
+	const arg = process.argv[2];
+	if (arg !== undefined && arg !== "serve") {
+		console.error(
+			`Unknown argument "${arg}". For setup, run: npx discord-ui-mcp init`,
+		);
+		process.exit(1);
+	}
+	if (arg === undefined && process.stdin.isTTY) {
+		console.error(
+			"This is the discord-ui MCP server, which your AI application starts for you.\n" +
+				"To set it up, run: npx discord-ui-mcp init\n" +
+				"To run the server in this terminal anyway, add the argument: serve",
+		);
+		process.exit(1);
+	}
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
 	const shutdown = async () => {
@@ -767,7 +780,7 @@ async function main() {
 	process.on("SIGINT", shutdown);
 	process.on("SIGTERM", shutdown);
 	process.stdin.on("close", shutdown);
-	console.error(`discord-visualiser MCP server ${VERSION} running on stdio`);
+	console.error(`discord-ui MCP server ${VERSION} running on stdio`);
 }
 
 main().catch((err) => {

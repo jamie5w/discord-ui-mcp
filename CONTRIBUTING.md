@@ -17,24 +17,25 @@ Pull requests that change layout or colours without measurements from Discord wi
 ## Development setup
 
 ```sh
-git clone https://github.com/deluxejamie/discord-visualiser-mcp.git
-cd discord-visualiser-mcp
+git clone https://github.com/jamie5w/discord-ui-mcp.git
+cd discord-ui-mcp
 npm install
 npm run fetch-fonts
 npm run build
 npm test
 ```
 
-You need Node.js 20+ and Chrome, Edge or Playwright's Chromium. Without the fonts the tests that measure text will not match Discord.
+You need Node.js 20.12+ and Chrome, Edge or Playwright's Chromium. Without the fonts the tests that measure text will not match Discord.
 
 | Command | What it does |
 |---|---|
 | `npm run build` | Compiles TypeScript to `dist/`. |
+| `npm run setup` | Runs the guided installer from source, pointing your MCP clients at this folder's `dist/cli.js`. |
 | `npm run dev` | Runs the server from source with `tsx`. |
 | `npm test` | Unit tests plus the geometry tests against Discord's measurements. |
 | `npm run render -- <outDir> [theme] [width] [filter...]` | Renders every fixture (or those matching a filter) to PNG and HTML. |
 | `npx tsx scripts/measure.ts <fixture> <selector...>` | Prints the renderer's element rects, relative to the message. `GROUPED=1` and `THEME=` change the setup. |
-| `node scripts/smoke.mjs <outDir>` | End-to-end check: starts `dist/index.js` as an MCP server and calls each tool. |
+| `node scripts/smoke.mjs <outDir>` | End-to-end check: starts `dist/cli.js` as an MCP server and calls each tool. |
 
 ## Project layout
 
@@ -51,8 +52,15 @@ You need Node.js 20+ and Chrome, Edge or Playwright's Chromium. Without the font
 | Test fixtures | `test/fixtures/` |
 | Measurements taken from Discord | `test/geometry.test.ts`, `test/modal-geometry.test.ts` |
 | Helpers for measuring in the Discord client | `scripts/calibration/discord-page-helpers.js` |
+| Command line and guided installer (`init`, `doctor`, `fetch-fonts`, `serve`) | `src/cli.ts`, `src/setup/` |
 
 A fixture is a JSON file with the API payload in `message`, plus optional `files`, `reactions`, `edit`, `mentioned` and `interaction`. Use the placeholders `{{CHANNEL}}`, `{{BOT}}`, `{{USER}}` and `{{ROLE}}` instead of real IDs; they are filled with stand-in IDs when rendering and real ones when posting. Never commit real IDs.
+
+## Publishing to npm
+
+`npm pack` and `npm publish` clean and rebuild `dist/` first (`prepack`). Before publishing, bump `version` in `package.json` (the server reads its version from there), then check the package with `npm pack --dry-run`: it should hold only `dist/`, `NOTICE`, `LICENSE`, `README.md` and `package.json`, and never any font files.
+
+When an MCP client changes where it keeps its settings, update its entry in `src/setup/clients.ts`.
 
 ## Updating after a Discord client update
 

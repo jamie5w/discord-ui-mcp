@@ -5,7 +5,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { writeFileSync } from "node:fs";
 const repo = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), out = process.argv[2] ?? "out";
 const client = new Client({ name: "test", version: "1" });
-await client.connect(new StdioClientTransport({ command: "node", args: [repo + "/dist/index.js"] }));
+await client.connect(new StdioClientTransport({ command: "node", args: [repo + "/dist/cli.js"] }));
 const tools = await client.listTools();
 console.log("tools:", tools.tools.map(t => t.name).join(", "));
 const instructions = client.getInstructions() ?? "";

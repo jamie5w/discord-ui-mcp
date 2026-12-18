@@ -3,7 +3,7 @@
  * Usage: npm run compare -- <actual.png> <expected.png> [diff.png] [threshold 0-1, default 0.1]
  */
 import { readFile, writeFile } from "node:fs/promises";
-import { comparePngs } from "../src/compare.js";
+import { comparePngs } from "./compare-pngs.js";
 
 const [actual, expected, diff, threshold] = process.argv.slice(2);
 if (!actual || !expected) {
