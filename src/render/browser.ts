@@ -64,6 +64,9 @@ export interface ScreenshotResult {
   failedImages: string[];
 }
 
+/** Chromium cannot capture screenshots much larger than this on a side. */
+const MAX_SIDE = 16000;
+
 export async function screenshotHtml(html: string, opts: ScreenshotOptions): Promise<ScreenshotResult> {
   const browser = await getBrowser();
   const context = await browser.newContext({
@@ -83,6 +86,13 @@ export async function screenshotHtml(html: string, opts: ScreenshotOptions): Pro
     await page.evaluate(() => (window as unknown as { __layout?: () => void }).__layout?.());
     const root = page.locator("#root");
     const box = await root.boundingBox();
+    const side = Math.max(box?.width ?? 0, box?.height ?? 0) * opts.scale;
+    if (side > MAX_SIDE) {
+      throw new Error(
+        `The image would be ${Math.round((box?.width ?? 0) * opts.scale)}x${Math.round((box?.height ?? 0) * opts.scale)} px, more than the ${MAX_SIDE} px a side the browser can capture. ` +
+          "Use a lower scale, fewer themes or widths, or a different number of columns.",
+      );
+    }
     const png = await root.screenshot({ type: "png", animations: "disabled", timeout: opts.timeoutMs });
     return { png, width: Math.round(box?.width ?? opts.width), height: Math.round(box?.height ?? 0), failedImages };
   } finally {

@@ -2,31 +2,39 @@
 
 Everything the tools accept. For setup, see the [README](../README.md).
 
-## Message input
+## Messages
 
-`message` is the payload exactly as you would send it to Discord's API: `content`, `embeds`, `components`, `attachments`, `flags` (`32768` for Components V2, `64` for ephemeral) and optionally `reactions`.
+`render_messages` takes `messages`, a list of 1 to 50 messages. One message renders on its own; several render as a channel, with consecutive messages from the same author grouped under one header.
 
-Per message you can also pass:
+Each item has `message`, which is the payload exactly as you would send it to Discord's API: `content`, `embeds`, `components`, `attachments`, `flags` (`32768` for Components V2, `64` for ephemeral, `4` to suppress embeds). It can also have `reactions`, which aren't part of a send payload but are drawn under the message: `[{ "emoji": { "name": "👍" }, "count": 3, "me": true }]`.
 
-- `author`: who sent the message: `name`, `avatar_url`, `id` (picks the default avatar), `bot` (shows the APP tag) and `color` (name colour). Defaults to an app called "Bot".
+Each item can also have:
+
+- `author`: who sent the message: `name`, `avatar_url`, `id` (picks the default avatar), `bot` (shows the APP tag; default `true`, so pass `false` for a user) and `color` (name colour). Defaults to an app called "Bot".
 - `mentioned`: the viewer is mentioned, so the message gets the mention highlight.
+- `timestamp`: ISO time the message was sent. Default: now.
+- `edited`: shows the `(edited)` marker.
+- `grouped`: forces grouping with the previous message (`true`) or a new header (`false`).
 - `interaction`: adds the "*user* used /command" line of a slash command reply, for example `{ "name": "ping", "user": { "name": "Jamie", "color": "#e91e63" } }`.
 
 ## Render options
 
 | Option | Default | Notes |
 |---|---|---|
-| `theme` | `dark` | A theme name or a [custom theme](#custom-themes). |
-| `width` | `800` | Width of the chat area in CSS pixels, from 200 to 4000. |
+| `theme` | `dark` | A theme name or a [custom theme](#custom-themes). A list of themes or a set renders a [comparison grid](#comparing-themes-and-widths). |
+| `width` | `800` | Width of the chat area in CSS pixels, from 200 to 4000. A list of widths renders a [comparison grid](#comparing-themes-and-widths). |
 | `scale` | `1` | Pixel ratio of the PNG, from 0.5 to 4. Use `2` for retina-sharp images. |
 | `padding` | `16` | Space above and below the messages. |
-| `transparent` | | Transparent background instead of the theme's. |
+| `transparent` | | Transparent background instead of the theme's. Single images only. |
 | `locale` | `en-US` | Locale for dates and times, for example `en-GB`. |
 | `time_zone` | `UTC` | IANA time zone for timestamps. |
 | `now` | current time | ISO time to treat as now, for relative and "Today at" timestamps. |
 | `reveal_spoilers` | | Shows spoilered text. |
 | `context` | | What Discord would look up. See [Context](#context). |
 | `output_path` | | Also writes the PNG to this path. |
+| `include_html` | | Also returns the HTML used to render, without the fonts. |
+
+An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to `output_path`.
 
 ## Modals
 
@@ -49,7 +57,7 @@ A text input in an action row (1) also renders, because Discord still accepts it
 | `errors` | | Fields to show in the error state, by `custom_id`: `{ "summary": "Too short." }`. An empty string shows Discord's "This field is required." |
 | `backdrop` | `true` | Draws the dimmed chat behind the modal. With `false` the modal is drawn alone on a transparent background. |
 | `upload_limit` | `20 MB` | The size in the file upload hint. |
-| `theme`, `scale`, `context`, `output_path` | | As for messages. `context` names the users, roles and channels in select default values. |
+| `theme`, `scale`, `context`, `output_path`, `include_html` | | As for messages. `context` names the users, roles and channels in select default values. A list of themes renders a comparison grid. |
 
 ```json
 {
@@ -66,7 +74,7 @@ A text input in an action row (1) also renders, because Discord still accepts it
 }
 ```
 
-`validate_modal` checks the same `modal` without rendering it.
+`validate` with `modal` checks the same modal without rendering it.
 
 ## Context
 
@@ -92,13 +100,29 @@ Anywhere an image URL goes (embed images, thumbnails and icons, media galleries,
 
 ## Comparing themes and widths
 
-`render_matrix` takes the same `messages` as `render_conversation` and lays out one panel per theme, one row per width:
+Pass several themes or widths and `render_messages` lays out one labelled panel per theme, with one row per width:
 
 ```json
-{ "messages": [{ "message": { "content": "Hello" } }], "themes": "base", "widths": [800, 420] }
+{ "messages": [{ "message": { "content": "Hello" } }], "theme": "base", "width": [800, 420] }
 ```
 
-`themes` is a list of theme names or custom themes, or a set: `base` (Dark, Ash, Onyx, Light; the default), `colour` (the 23 colour themes) or `all`. `columns` sets the panels per row (default up to 4), and `labels: false` hides the panel labels. Up to 40 panels.
+`theme` can be a list of theme names or custom themes, or a set: `base` (Dark, Ash, Onyx, Light), `colour` (the 23 colour themes) or `all`. `columns` sets the panels per row (default up to 4), and `labels: false` hides the panel labels. Up to 40 panels.
+
+`render_modal` takes the same `theme`, `columns` and `labels`, with one panel per theme:
+
+```json
+{ "modal": { "custom_id": "report", "title": "Report a bug", "components": [ ... ] }, "theme": ["dark", "light", "mint-apple"] }
+```
+
+## Validation
+
+The render tools report anything Discord would reject alongside the image. `validate` runs the same checks without rendering, which is faster. Pass exactly one of `message` or `modal`:
+
+```json
+{ "message": { "content": "Hello", "flags": 64 } }
+```
+
+The result lists `errors` (Discord rejects the payload) and `warnings` (allowed, but probably not intended).
 
 ## Themes
 
@@ -118,7 +142,7 @@ Start from any theme, colour themes included, and override colour tokens:
 { "theme": { "base": "dark", "tokens": { "bg-gradient": "linear-gradient(135deg, #ff0080, #7928ca)", "bg-overlay": "#000000b3" } } }
 ```
 
-Call `list_themes` with `include_tokens` for every token and its value in each theme.
+Call `list_themes` with `theme` for one theme's token values, or with `include_tokens` for every theme's.
 
 ## Environment variables
 

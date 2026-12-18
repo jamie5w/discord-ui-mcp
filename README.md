@@ -92,34 +92,35 @@ Restart the client, then ask it something like "build a Components V2 welcome me
 
 | Tool | What it does |
 |---|---|
-| `render_message` | Renders one message payload to a PNG, with a summary of anything Discord would reject. |
-| `render_conversation` | Renders up to 50 messages as a channel, grouping consecutive messages from the same author. |
-| `render_matrix` | Renders the same messages across several themes and widths in one labelled image. |
-| `render_modal` | Renders a modal (the popup form opened by a modal interaction response), including error states. |
-| `validate_message` | Checks a payload against Discord's limits and component rules without rendering it. |
-| `validate_modal` | Checks a modal against Discord's limits and component rules without rendering it. |
+| `render_messages` | Renders one or more messages to a PNG, grouped as in a channel, with a summary of anything Discord would reject. Pass several themes or widths to compare them in one image. |
+| `render_modal` | Renders a modal (the popup form opened by a modal interaction response), including error states, in one theme or several. |
+| `validate` | Checks a message or a modal against Discord's limits and component rules without rendering it. |
 | `list_themes` | Lists the built-in themes, the colour tokens a custom theme can override, and font status. |
 | `compare_images` | Diffs two PNGs, for example a render and a screenshot of the real thing. |
 
-A minimal call to `render_message`:
+A minimal call to `render_messages`:
 
 ```json
 {
-  "message": {
-    "flags": 32768,
-    "components": [
-      {
-        "type": 17,
-        "accent_color": 5793266,
+  "messages": [
+    {
+      "message": {
+        "flags": 32768,
         "components": [
-          { "type": 10, "content": "## Deploy finished\nAll checks passed." },
-          { "type": 14, "divider": true, "spacing": 1 },
-          { "type": 1, "components": [{ "type": 2, "style": 5, "label": "Open logs", "url": "https://example.com" }] }
+          {
+            "type": 17,
+            "accent_color": 5793266,
+            "components": [
+              { "type": 10, "content": "## Deploy finished\nAll checks passed." },
+              { "type": 14, "divider": true, "spacing": 1 },
+              { "type": 1, "components": [{ "type": 2, "style": 5, "label": "Open logs", "url": "https://example.com" }] }
+            ]
+          }
         ]
-      }
-    ]
-  },
-  "author": { "name": "Deploy Bot", "bot": true },
+      },
+      "author": { "name": "Deploy Bot" }
+    }
+  ],
   "theme": "ash",
   "width": 700
 }

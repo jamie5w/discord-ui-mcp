@@ -22,7 +22,7 @@ body{font-family:${FONT};font-size:16px;line-height:16px;color:var(--text-defaul
 .chat{background:linear-gradient(var(--bg-overlay),var(--bg-overlay)),var(--bg-gradient),var(--bg-chat);color:var(--text-default);overflow:hidden}
 .chat.transparent{background:transparent}
 
-/* ---------- matrix (render_matrix) ---------- */
+/* ---------- theme and width grid ---------- */
 #root.matrix{display:inline-grid;gap:16px;padding:16px;background:#0e0e10;align-items:start}
 .matrix .panel{display:flex;flex-direction:column;gap:8px;min-width:0}
 .matrix .panel-label{color:#dbdee1;font-size:14px;font-weight:600;line-height:18px;white-space:nowrap}

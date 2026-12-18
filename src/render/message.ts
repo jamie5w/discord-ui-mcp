@@ -87,7 +87,7 @@ export function renderMessage(input: RenderMessageInput, ctx: RenderContext, gro
     const avatarUrl = author.avatar_url ?? defaultAvatarUrl(author.id);
     avatar = `<img class="avatar" src="${esc(avatarUrl)}" alt="">`;
     const color = cssColor(author.color);
-    const tag = author.bot ? '<span class="bot-tag"><span class="bot-tag-text">App</span></span>' : "";
+    const tag = (author.bot ?? true) ? '<span class="bot-tag"><span class="bot-tag-text">App</span></span>' : "";
     header =
       `<h3 class="header"><span class="header-text"><span class="username"${color ? ` style="color:${color}"` : ""}>${esc(author.name)}</span>${tag}</span>` +
       `<span class="header-timestamp"><time aria-label="${esc(formatFullTimestamp(date, ctx.format))}">${esc(formatHeaderTimestamp(date, ctx.format))}</time></span></h3>`;

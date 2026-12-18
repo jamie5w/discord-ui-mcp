@@ -4,7 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { renderMatrix, renderMessages, renderModal, type RenderOptions, type RenderResult } from "./render/index.js";
+import { MAX_PANELS, renderMatrix, renderMessages, renderModal, renderModalMatrix, type MatrixPanel, type RenderOptions, type RenderResult } from "./render/index.js";
 import { closeBrowser } from "./render/browser.js";
 import { validateMessage, validateModal, type ValidationResult } from "./validate.js";
 import { comparePngs } from "./compare.js";
@@ -52,7 +52,11 @@ const messageSchema = z
       .array(z.looseObject({ filename: z.string(), url: z.string().optional(), size: z.number().optional(), content_type: z.string().optional(), description: z.string().optional(), spoiler: z.boolean().optional() }))
       .optional()
       .describe("Attachments. Images are shown as a gallery, other files as file cards. url is the image to display: a URL, data URL or local file path."),
-    flags: z.number().int().optional().describe("Message flags. 32768 (1<<15) = IS_COMPONENTS_V2; 4 = SUPPRESS_EMBEDS."),
+    flags: z.number().int().optional().describe("Message flags, combined with |. 32768 (1<<15) = IS_COMPONENTS_V2; 64 (1<<6) = EPHEMERAL; 4 = SUPPRESS_EMBEDS."),
+    reactions: z
+      .array(z.looseObject({ emoji: z.looseObject({ name: z.string().optional(), id: z.string().optional() }), count: z.number().int(), me: z.boolean().optional() }))
+      .optional()
+      .describe("Display only (not part of a send payload): reactions under the message, e.g. [{\"emoji\": {\"name\": \"👍\"}, \"count\": 3, \"me\": true}]."),
   })
   .describe("The message payload exactly as sent to the Discord API (create message / interaction response data).");
 
@@ -61,10 +65,17 @@ const authorSchema = z
     name: z.string().describe("Display name."),
     avatar_url: z.string().optional().describe("Avatar image URL. Defaults to a Discord default avatar."),
     id: z.string().optional().describe("User ID (picks the default avatar)."),
-    bot: z.boolean().optional().describe("Show the APP tag. Default true when author is omitted."),
+    bot: z.boolean().optional().describe("Show the APP tag. Default true; set false for a user."),
     color: z.union([z.string(), z.number()]).optional().describe("Name colour, e.g. a role colour."),
   })
   .describe("Who sent the message. Default: an app called 'Bot'.");
+
+const userSchema = z.object({
+  name: z.string().describe("Display name."),
+  avatar_url: z.string().optional(),
+  id: z.string().optional(),
+  color: z.union([z.string(), z.number()]).optional().describe("Their role colour."),
+});
 
 const mentionedSchema = z
   .boolean()
@@ -73,7 +84,7 @@ const mentionedSchema = z
 const interactionSchema = z
   .object({
     name: z.string().describe("Command name without the slash, e.g. ping or config set."),
-    user: authorSchema.optional().describe("Who used the command; color is their role colour."),
+    user: userSchema.optional().describe("Who used the command."),
   })
   .optional()
   .describe("The slash command this message answers: shows the 'user used /command' line above it, as on interaction responses.");
@@ -83,31 +94,50 @@ const messagesSchema = z
     z.object({
       message: messageSchema,
       author: authorSchema.optional(),
-      timestamp: z.string().optional(),
-      edited: z.boolean().optional(),
       mentioned: mentionedSchema,
       interaction: interactionSchema,
+      timestamp: z.string().optional().describe("ISO time the message was sent. Default: now."),
+      edited: z.boolean().optional().describe("Show the (edited) marker."),
       grouped: z.boolean().optional().describe("Force grouping with the previous message (true) or a new header (false)."),
     }),
   )
   .min(1)
   .max(50);
 
-const themeSchema = z
-  .union([
-    z.enum(THEME_NAMES),
-    z.object({
-      base: z.enum(THEME_NAMES).optional().describe("Theme to start from. Default dark."),
-      tokens: z.record(z.string(), z.string()).optional().describe("Token overrides, e.g. {\"bg-chat\": \"#101014\"}. See list_themes for token names."),
-    }),
-  ])
+// Theme names are plain strings (checked when rendering) so the long list of names appears once, in the description.
+const themeSchema = z.union([
+  z.string(),
+  z.object({
+    base: z.string().optional().describe("Theme to start from. Default dark."),
+    tokens: z.record(z.string(), z.string()).optional().describe("Token overrides, e.g. {\"bg-chat\": \"#101014\"}. See list_themes for token names."),
+  }),
+]);
+
+const THEME_SETS: Record<string, string[]> = {
+  base: [...BUILTIN_THEMES],
+  colour: Object.keys(PRESETS),
+  all: THEME_NAMES,
+};
+
+const themesParam = z
+  .union([themeSchema, z.array(themeSchema).min(1).max(MAX_PANELS)])
+  .optional()
   .describe(
-    "A theme name: dark, ash, onyx, light, or one of Discord's Nitro colour themes (e.g. mint-apple, sunset, chroma-glow, vice-city; list_themes has them all). Or a custom theme: a base plus token overrides.",
+    `A theme name (${THEME_NAMES.join(", ")}), or a custom theme: {"base": name, "tokens": {...}}. ` +
+      "To compare several side by side in a labelled grid, pass a list of themes or a set: base (dark, ash, onyx, light), colour (the Nitro colour themes) or all. Default dark.",
   );
 
+const widthParam = z
+  .union([z.number().int().min(200).max(4000), z.array(z.number().int().min(200).max(4000)).min(1).max(6)])
+  .optional()
+  .describe("Width of the chat area in CSS pixels, or a list of widths to compare (one grid row each). Default 800.");
+
+const gridShape = {
+  columns: z.number().int().min(1).max(12).optional().describe("Grid only: panels per row. Default: the number of themes, at most 4."),
+  labels: z.boolean().optional().describe("Grid only: label each panel with its theme (and width). Default true."),
+};
+
 const renderOptionsShape = {
-  theme: themeSchema.optional(),
-  width: z.number().int().min(200).max(4000).optional().describe("Width of the chat area in CSS pixels. Default 800."),
   scale: z.number().min(0.5).max(4).optional().describe("Pixel ratio of the PNG (2 for retina). Default 1."),
   padding: z.number().int().min(0).max(200).optional().describe("Space above and below the messages. Default 16."),
   transparent: z.boolean().optional().describe("Transparent background instead of the chat background."),
@@ -146,6 +176,8 @@ const modalSchema = z
 
 // ------------------------------------------------------------------ helpers
 
+type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+
 function issueLines(label: string, v: ValidationResult): string[] {
   const fmt = (list: { path: string; message: string }[]) => list.map((e) => `  - ${e.path ? e.path + ": " : ""}${e.message}`).join("\n");
   const lines: string[] = [];
@@ -154,38 +186,65 @@ function issueLines(label: string, v: ValidationResult): string[] {
   return lines;
 }
 
-function toRenderOptions(args: Record<string, unknown>): RenderOptions {
-  const { theme, width, scale, padding, transparent, locale, time_zone, now, reveal_spoilers, context } = args as RenderOptions;
-  return { theme, width, scale, padding, transparent, locale, time_zone, now, reveal_spoilers, context };
+/** A theme argument as a list of themes; a set name expands to its themes. */
+function themeList(theme: unknown): ThemeInput[] {
+  if (theme === undefined) return ["dark"];
+  if (typeof theme === "string" && THEME_SETS[theme]) return THEME_SETS[theme];
+  return Array.isArray(theme) ? (theme as ThemeInput[]) : [theme as ThemeInput];
 }
 
-type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+function widthList(width: unknown): number[] {
+  if (width === undefined) return [800];
+  return Array.isArray(width) ? (width as number[]) : [width as number];
+}
 
-async function renderResponse(
-  messages: RenderMessageInput[],
-  args: Record<string, unknown>,
-  rendered?: { result: RenderResult; summary: string },
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+// Images larger than this are returned downscaled (the full image still goes to output_path), so that
+// MCP clients that cap inline images (for example at 8000px a side or a few MB) can still show them.
+const MAX_RETURN_BYTES = 3_500_000;
+const MAX_RETURN_SIDE = 7680;
+
+/**
+ * Renders at the requested scale, saves that to output_path, and returns the image, re-rendered at a lower
+ * scale if it is too large to return inline.
+ */
+async function renderAndRespond(
+  render: (scale: number) => Promise<RenderResult>,
+  args: { scale?: number; output_path?: string; include_html?: boolean },
+  summary: (r: RenderResult) => string,
+  issues: string[],
 ): Promise<{ content: Content[] }> {
-  const result = rendered?.result ?? (await renderMessages(messages, toRenderOptions(args)));
-  const lines: string[] = [
-    rendered?.summary ?? `Rendered ${messages.length} message${messages.length === 1 ? "" : "s"}: ${result.width}x${result.height} CSS px.`,
-  ];
+  const scale = args.scale ?? 1;
+  const result = await render(scale);
+  const lines = [summary(result)];
   if (typeof args.output_path === "string") {
     const path = resolve(args.output_path);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, result.png);
     lines.push(`Saved PNG to ${path}`);
   }
-  messages.forEach((m, i) => {
-    const v = validateMessage(m.message);
-    const label = messages.length > 1 ? `messages[${i}]` : "message";
-    if (v.errors.length) lines.push(`Discord would reject ${label}:\n${v.errors.map((e) => `  - ${e.path ? e.path + ": " : ""}${e.message}`).join("\n")}`);
-    if (v.warnings.length) lines.push(`Warnings for ${label}:\n${v.warnings.map((e) => `  - ${e.path ? e.path + ": " : ""}${e.message}`).join("\n")}`);
-  });
+  let returned = result;
+  const side = Math.max(result.width, result.height) * scale;
+  if (result.png.length > MAX_RETURN_BYTES || side > MAX_RETURN_SIDE) {
+    const factor = Math.min(Math.sqrt(MAX_RETURN_BYTES / result.png.length), MAX_RETURN_SIDE / side, 1) * 0.95;
+    returned = await render(scale * factor);
+    lines.push(
+      `The image is too large to return inline (${Math.round(result.width * scale)}x${Math.round(result.height * scale)} px, ${(result.png.length / 1e6).toFixed(1)} MB), so this is a preview at scale ${(scale * factor).toFixed(2)}.` +
+        (args.output_path ? " The full image is in the saved file." : " Pass output_path to save it at full size."),
+    );
+  }
+  lines.push(...issues);
   if (result.warnings.length) lines.push(`Render warnings:\n${result.warnings.map((w) => `  - ${w}`).join("\n")}`);
-  const content: Content[] = [{ type: "image", data: result.png.toString("base64"), mimeType: "image/png" }, { type: "text", text: lines.join("\n") }];
+  const content: Content[] = [{ type: "image", data: returned.png.toString("base64"), mimeType: "image/png" }, { type: "text", text: lines.join("\n") }];
   if (args.include_html) content.push({ type: "text", text: result.html.replace(/url\(data:font\/woff2;base64,[^)]+\)/g, "url(<font>)") });
   return { content };
+}
+
+function panelSummary(panels: MatrixPanel[]): string {
+  return `${plural(panels.length, "panel")}: ${panels.map((p) => `${p.label} ${p.width}px`).join(", ")}`;
 }
 
 function errorResult(err: unknown) {
@@ -197,40 +256,54 @@ function errorResult(err: unknown) {
 const server = new McpServer({ name: "discord-visualiser", version: VERSION });
 
 server.registerTool(
-  "render_message",
+  "render_messages",
   {
-    title: "Render a Discord message",
+    title: "Render Discord messages",
     description:
-      "Renders a Discord message to a PNG that looks like the Discord client: content with Discord markdown, embeds, " +
-      "legacy components (buttons, selects) and Components V2 (containers, sections, text displays, media galleries, separators, files). " +
-      "Ephemeral messages (flags 64) get Discord's 'Only you can see this' styling. " +
-      "Pass the exact payload you would send to the Discord API. Also reports anything Discord would reject.",
+      "Shows what one or more Discord messages will look like before you send them, as a PNG that matches the Discord client. " +
+      "Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
+      "text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
+      "channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
+      "Also reports anything Discord would reject. For modals, use render_modal.",
     inputSchema: {
-      message: messageSchema,
-      author: authorSchema.optional(),
-      timestamp: z.string().optional().describe("ISO time the message was sent. Default: now."),
-      edited: z.boolean().optional().describe("Show the (edited) marker."),
-      mentioned: mentionedSchema,
-      interaction: interactionSchema,
+      messages: messagesSchema,
+      theme: themesParam,
+      width: widthParam,
       ...renderOptionsShape,
+      transparent: renderOptionsShape.transparent.describe("Single image only: transparent background instead of the chat background."),
+      ...gridShape,
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   async (args) => {
     try {
-      const a = args as Record<string, unknown>;
-      return await renderResponse(
-        [
-          {
-            message: args.message as MessagePayload,
-            author: args.author,
-            timestamp: args.timestamp,
-            edited: args.edited,
-            mentioned: args.mentioned,
-            interaction: args.interaction,
-          },
-        ],
-        a,
+      const messages = args.messages as RenderMessageInput[];
+      const themes = themeList(args.theme);
+      const widths = widthList(args.width);
+      const grid = themes.length > 1 || widths.length > 1;
+      const { scale: _s, output_path: _o, include_html: _h, columns, labels, ...opts } = args;
+      const issues = messages.flatMap((m, i) => issueLines(messages.length > 1 ? `messages[${i}]` : "the message", validateMessage(m.message)));
+      const what = plural(messages.length, "message");
+      if (!grid) {
+        return await renderAndRespond(
+          (scale) => renderMessages(messages, { ...(opts as RenderOptions), theme: themes[0], width: widths[0], scale }),
+          args,
+          (r) => `Rendered ${what}: ${r.width}x${r.height} CSS px.`,
+          issues,
+        );
+      }
+      let panels: MatrixPanel[] = [];
+      const { theme: _t, width: _w, transparent, ...rest } = opts as RenderOptions;
+      if (transparent) issues.push("transparent is ignored in a grid.");
+      return await renderAndRespond(
+        async (scale) => {
+          const r = await renderMatrix(messages, { ...rest, themes, widths, columns, labels, scale });
+          panels = r.panels;
+          return r;
+        },
+        args,
+        (r) => `Rendered ${what} in ${panelSummary(panels)} (${r.width}x${r.height} CSS px).`,
+        issues,
       );
     } catch (err) {
       return errorResult(err);
@@ -239,114 +312,14 @@ server.registerTool(
 );
 
 server.registerTool(
-  "render_conversation",
-  {
-    title: "Render several Discord messages",
-    description:
-      "Renders a sequence of messages as they appear in a Discord channel. Consecutive messages by the same author are grouped " +
-      "under one header, as Discord does (override with grouped).",
-    inputSchema: {
-      messages: messagesSchema,
-      ...renderOptionsShape,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-  async (args) => {
-    try {
-      return await renderResponse(args.messages as RenderMessageInput[], args as Record<string, unknown>);
-    } catch (err) {
-      return errorResult(err);
-    }
-  },
-);
-
-const THEME_SETS: Record<string, string[]> = {
-  base: [...BUILTIN_THEMES],
-  colour: Object.keys(PRESETS),
-  all: THEME_NAMES,
-};
-
-server.registerTool(
-  "render_matrix",
-  {
-    title: "Render messages across themes and widths",
-    description:
-      "Renders the same message(s) once per theme (and per width), side by side in one labelled grid image, to check how a design " +
-      "looks across Discord's themes, the Nitro colour themes, custom themes and window sizes. Takes the same messages as render_conversation.",
-    inputSchema: {
-      messages: messagesSchema,
-      themes: z
-        .union([z.array(themeSchema).min(1).max(40), z.enum(["base", "colour", "all"])])
-        .optional()
-        .describe(
-          "Themes to compare, one panel each: theme names or custom themes. Or a set: base (dark, ash, onyx, light; the default), colour (the 23 Nitro colour themes) or all.",
-        ),
-      widths: z
-        .array(z.number().int().min(200).max(4000))
-        .min(1)
-        .max(6)
-        .optional()
-        .describe("Chat widths in CSS pixels, one row of panels each. Default [800]."),
-      columns: z.number().int().min(1).max(12).optional().describe("Panels per row. Default: the number of themes, at most 4."),
-      labels: z.boolean().optional().describe("Label each panel with its theme (and width). Default true."),
-      scale: renderOptionsShape.scale,
-      padding: renderOptionsShape.padding,
-      locale: renderOptionsShape.locale,
-      time_zone: renderOptionsShape.time_zone,
-      now: renderOptionsShape.now,
-      reveal_spoilers: renderOptionsShape.reveal_spoilers,
-      context: renderOptionsShape.context,
-      output_path: renderOptionsShape.output_path,
-      include_html: renderOptionsShape.include_html,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-  async (args) => {
-    try {
-      const themes = (typeof args.themes === "string" ? THEME_SETS[args.themes] : args.themes) as ThemeInput[] | undefined;
-      const { theme: _t, width: _w, transparent: _x, ...rest } = toRenderOptions(args as Record<string, unknown>);
-      const result = await renderMatrix(args.messages as RenderMessageInput[], {
-        ...rest,
-        themes,
-        widths: args.widths,
-        columns: args.columns,
-        labels: args.labels,
-      });
-      const n = args.messages.length;
-      const summary =
-        `Rendered ${n} message${n === 1 ? "" : "s"} in ${result.panels.length} panels (${result.width}x${result.height} CSS px): ` +
-        result.panels.map((p) => `${p.label} ${p.width}px`).join(", ") +
-        ".";
-      return await renderResponse(args.messages as RenderMessageInput[], args as Record<string, unknown>, { result, summary });
-    } catch (err) {
-      return errorResult(err);
-    }
-  },
-);
-
-server.registerTool(
-  "validate_message",
-  {
-    title: "Validate a Discord message payload",
-    description: "Checks a message payload against Discord's API limits and component rules, without rendering it.",
-    inputSchema: { message: messageSchema },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  async ({ message }) => {
-    const result = validateMessage(message as MessagePayload);
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
-  },
-);
-
-server.registerTool(
   "render_modal",
   {
     title: "Render a Discord modal",
     description:
-      "Renders a modal (the popup form a MODAL interaction response opens) to a PNG that looks like the Discord client: title, app icon, " +
-      "Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox groups and " +
-      "checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
-      "Also reports anything Discord would reject.",
+      "Shows what a modal (the popup form a MODAL interaction response opens) will look like, as a PNG that matches the Discord client: " +
+      "title, app icon, Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox " +
+      "groups and checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
+      "Pass several themes to compare them side by side. Also reports anything Discord would reject.",
     inputSchema: {
       modal: modalSchema,
       application: z
@@ -363,38 +336,41 @@ server.registerTool(
         .describe("Fields to show in Discord's error state, by custom_id, with the message. An empty string shows Discord's 'This field is required.'"),
       backdrop: z.boolean().optional().describe("Show the modal over Discord's dimmed backdrop (default true), or alone on a transparent background."),
       upload_limit: z.string().optional().describe("Upload size limit in the file upload hint, e.g. '10 MB'. Default '20 MB'."),
-      theme: themeSchema.optional(),
+      theme: themesParam,
       scale: renderOptionsShape.scale,
       context: renderOptionsShape.context,
       output_path: renderOptionsShape.output_path,
       include_html: renderOptionsShape.include_html,
+      ...gridShape,
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   async (args) => {
     try {
       const modal = args.modal as ModalPayload;
-      const result = await renderModal(modal, {
-        theme: args.theme as ThemeInput | undefined,
-        scale: args.scale,
-        backdrop: args.backdrop,
-        application: args.application,
-        errors: args.errors,
-        upload_limit: args.upload_limit,
-        context: args.context,
-      });
-      const lines = [`Rendered modal "${modal.title ?? ""}": ${result.width}x${result.height} CSS px.`];
-      if (typeof args.output_path === "string") {
-        const path = resolve(args.output_path);
-        await mkdir(dirname(path), { recursive: true });
-        await writeFile(path, result.png);
-        lines.push(`Saved PNG to ${path}`);
+      const themes = themeList(args.theme);
+      const opts = { backdrop: args.backdrop, application: args.application, errors: args.errors, upload_limit: args.upload_limit, context: args.context };
+      const issues = issueLines("the modal", validateModal(modal));
+      const what = `modal "${modal.title ?? ""}"`;
+      if (themes.length === 1) {
+        return await renderAndRespond(
+          (scale) => renderModal(modal, { ...opts, theme: themes[0], scale }),
+          args,
+          (r) => `Rendered ${what}: ${r.width}x${r.height} CSS px.`,
+          issues,
+        );
       }
-      lines.push(...issueLines("the modal", validateModal(modal)));
-      if (result.warnings.length) lines.push(`Render warnings:\n${result.warnings.map((w) => `  - ${w}`).join("\n")}`);
-      const content: Content[] = [{ type: "image", data: result.png.toString("base64"), mimeType: "image/png" }, { type: "text", text: lines.join("\n") }];
-      if (args.include_html) content.push({ type: "text", text: result.html.replace(/url\(data:font\/woff2;base64,[^)]+\)/g, "url(<font>)") });
-      return { content };
+      let panels: MatrixPanel[] = [];
+      return await renderAndRespond(
+        async (scale) => {
+          const r = await renderModalMatrix(modal, { ...opts, themes, columns: args.columns, labels: args.labels, scale });
+          panels = r.panels;
+          return r;
+        },
+        args,
+        (r) => `Rendered ${what} in ${panelSummary(panels)} (${r.width}x${r.height} CSS px).`,
+        issues,
+      );
     } catch (err) {
       return errorResult(err);
     }
@@ -402,15 +378,21 @@ server.registerTool(
 );
 
 server.registerTool(
-  "validate_modal",
+  "validate",
   {
-    title: "Validate a Discord modal",
-    description: "Checks a modal (MODAL interaction response data) against Discord's limits and component rules, without rendering it.",
-    inputSchema: { modal: modalSchema },
+    title: "Validate a Discord message or modal",
+    description:
+      "Checks a message payload or a modal against Discord's API limits and component rules, without rendering it. Faster than rendering; " +
+      "use it in loops or when you don't need to see the result. Pass exactly one of message or modal.",
+    inputSchema: {
+      message: messageSchema.optional(),
+      modal: modalSchema.optional(),
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
-  async ({ modal }) => {
-    const result = validateModal(modal as ModalPayload);
+  async ({ message, modal }) => {
+    if ((message === undefined) === (modal === undefined)) return errorResult(new Error("Pass exactly one of message or modal."));
+    const result = message ? validateMessage(message as MessagePayload) : validateModal(modal as ModalPayload);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   },
 );
@@ -420,13 +402,18 @@ server.registerTool(
   {
     title: "List themes and theme tokens",
     description:
-      "Lists the Discord themes (Dark, Ash, Onyx, Light and the Nitro colour themes) and the colour tokens a custom theme can override. Pass include_tokens for each theme's values.",
+      "Lists the Discord themes (Dark, Ash, Onyx, Light and the Nitro colour themes) and the colour tokens a custom theme can override. " +
+      "Pass theme for one theme's token values, or include_tokens for every theme's.",
     inputSchema: {
-      include_tokens: z.boolean().optional().describe("Include every theme's token values. Default false."),
+      theme: z.enum(THEME_NAMES).optional().describe("Return only this theme, with its token values."),
+      include_tokens: z.boolean().optional().describe("Include every theme's token values (long). Default false."),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
-  async ({ include_tokens }) => {
+  async ({ theme, include_tokens }) => {
+    if (theme) {
+      return { content: [{ type: "text", text: JSON.stringify({ name: theme, ...themeInfo(theme), tokens: themeTokens(theme) }, null, 2) }] };
+    }
     const fonts = await loadFontCss();
     const out = {
       themes: THEME_NAMES.map((t) => ({ name: t, ...themeInfo(t), ...(include_tokens ? { tokens: themeTokens(t) } : {}) })),

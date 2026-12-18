@@ -173,7 +173,7 @@ export interface Author {
   avatar_url?: string;
   /** User ID, used to pick the default avatar when avatar_url is not given. */
   id?: string;
-  /** Show the APP tag (bots and applications). */
+  /** Show the APP tag (bots and applications). Default true. */
   bot?: boolean;
   /** Name colour, e.g. a role colour (hex string or integer). */
   color?: string | number;
