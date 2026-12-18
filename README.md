@@ -18,7 +18,7 @@ Coding agents have it worse. They write message payloads all day but can't see D
 
 The renderer is close enough to Discord's UI to trust it for layout decisions. The renderer runs in Chromium, the same engine as the Discord desktop and web clients, with Discord's own fonts. Every size, gap and colour was measured from the live Discord client rather than eyeballed, and the test suite checks element positions against those measurements to within half a pixel.
 
-It covers regular messages and markdown, embeds, legacy buttons and selects, Components V2 (containers, sections, media galleries, separators, files), slash command replies, ephemeral messages, modals, mentions, reactions and attachments. It renders all four base themes (Dark, Ash, Onyx, Light), every Nitro colour theme, and custom themes. See [limitations](#limitations).
+It covers regular messages and markdown, embeds, legacy buttons and selects, Components V2 (containers, sections, media galleries, separators, files, collapsibles, overflow menus), slash command replies, ephemeral messages, modals, mentions, reactions and attachments. It renders all four base themes (Dark, Ash, Onyx, Light), every Nitro colour theme, and custom themes. See [limitations](#limitations).
 
 ## Quick start
 
@@ -132,6 +132,7 @@ Not rendered yet, or approximated without being measured against Discord:
 - Your own reactions (`me`) styling, revealed spoilers, and spoilered media or containers.
 - File icons other than text and archive files fall back to a plain document icon.
 - Images served through Discord's media proxy can crop a pixel or two differently in galleries.
+- Newer components (overflow menus, collapsibles, color pickers, thumbnail sizes) may not be supported by every Discord library yet. Check your library supports them before you build with them.
 - UI strings such as "Yesterday at" and "Only you can see this" are always English. Dates and times do follow the locale.
 
 Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/deluxejamie/discord-visualiser-mcp/issues) with the payload and a screenshot.

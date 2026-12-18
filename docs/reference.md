@@ -101,7 +101,7 @@ Anywhere an image URL goes (embed images, thumbnails and icons, media galleries,
 
 ### Overflow menus, collapsibles and thumbnail sizes
 
-These need the `IS_COMPONENTS_V2` flag (`32768`).
+These need the `IS_COMPONENTS_V2` flag (`32768`). They, and the Color Picker, are new (December 2026), so not every Discord library supports them yet; check yours before building with them.
 
 - **Overflow menu (25):** `groups`, 1 to 8 groups of Menu Action Items (26), at most 8 items in all. A group can have a `label`. An item has `label`, `style` (`1` default, `2` danger, `3` link with `url`), `custom_id` (not on links), and optional `description`, `emoji` and `disabled`. It goes in an action row (up to 5 buttons and overflow menus combined) or in a section's `accessory`. It renders as a square button; add `"open": true` to the overflow menu to draw its menu opened under the button. `open` isn't part of Discord's API, so `validate` warns about it; remove it before sending.
 - **Collapsible (24):** `items`, 1 to 10 items, each with `label`, optional `description`, `expanded` (default `false`) and the `components` shown when it is expanded: action rows, sections, text displays, media galleries, files and separators. A collapsible goes at the top level or in a container, never in another collapsible.
