@@ -48,6 +48,7 @@ An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px 
 | 21 | Radio group, 2 to 10 `options`, at most one of them `default` |
 | 22 | Checkbox group, 1 to 10 `options`, with `min_values` and `max_values` |
 | 23 | Checkbox, with `default` |
+| 28 | Color picker, with `default` (an RGB integer such as `5793266` for `#5865F2`) and `required` (default `true`; an optional picker with a colour shows a clear button) |
 
 A text input in an action row (1) also renders, because Discord still accepts it, but it is deprecated.
 
@@ -95,8 +96,34 @@ Anywhere an image URL goes (embed images, thumbnails and icons, media galleries,
 - **Markdown:** headings, `-#` subtext, bold, italic, underline, strikethrough, spoilers, inline code, code blocks with syntax highlighting, quotes (`>` and `>>>`), lists, masked links, URLs, user, role and channel mentions, `@everyone`, slash command mentions, `<t:…>` timestamps, unicode and custom emoji (including jumbo emoji).
 - **Embeds:** colour bar, author, title, description, inline and full-width fields, thumbnail, image, footer and timestamp, and Discord's merging of same-URL embeds into a 4-image gallery.
 - **Legacy components:** action rows, every button style (with emoji, link icon, disabled), string selects (placeholder, selected option, or tags for several) and user, role, mentionable and channel selects with `default_values`.
-- **Modals:** title with app icon, the submission warning, text displays, labels with descriptions and required markers, short and paragraph text inputs (paragraphs grow with their value, as in Discord), every select type, file uploads, radio groups, checkbox groups, checkboxes, error states, and the Cancel and Submit buttons.
-- **Components V2:** containers with accent colour, text displays, sections with button or thumbnail accessories, media galleries (every 1 to 10 item layout), separators (both spacings, with or without a divider) and files.
+- **Modals:** title with app icon, the submission warning, text displays, labels with descriptions and required markers, short and paragraph text inputs (paragraphs grow with their value, as in Discord), every select type, file uploads, radio groups, checkbox groups, checkboxes, color pickers, error states, and the Cancel and Submit buttons.
+- **Components V2:** containers with accent colour, text displays, sections with button, thumbnail or overflow menu accessories, thumbnail sizes, media galleries (every 1 to 10 item layout), separators (both spacings, with or without a divider), files, collapsibles and overflow menus (closed, or opened with `open`).
+
+### Overflow menus, collapsibles and thumbnail sizes
+
+These need the `IS_COMPONENTS_V2` flag (`32768`).
+
+- **Overflow menu (25):** `groups`, 1 to 8 groups of Menu Action Items (26), at most 8 items in all. A group can have a `label`. An item has `label`, `style` (`1` default, `2` danger, `3` link with `url`), `custom_id` (not on links), and optional `description`, `emoji` and `disabled`. It goes in an action row (up to 5 buttons and overflow menus combined) or in a section's `accessory`. It renders as a square button; add `"open": true` to the overflow menu to draw its menu opened under the button. `open` isn't part of Discord's API, so `validate` warns about it; remove it before sending.
+- **Collapsible (24):** `items`, 1 to 10 items, each with `label`, optional `description`, `expanded` (default `false`) and the `components` shown when it is expanded: action rows, sections, text displays, media galleries, files and separators. A collapsible goes at the top level or in a container, never in another collapsible.
+- **Thumbnail `size`:** `0` large responsive (the default), `1` large, `2` medium responsive, `3` medium, `4` small: 85, 60 and 40 px. The responsive sizes drop a step (to 60 and 40 px) when the chat is 500 px wide or less.
+
+```json
+{
+  "flags": 32768,
+  "components": [
+    { "type": 1, "components": [
+      { "type": 2, "style": 1, "label": "Mute", "custom_id": "mute" },
+      { "type": 25, "open": true, "groups": [
+        { "label": "Additional Actions", "components": [
+          { "type": 26, "label": "Kick", "custom_id": "kick" },
+          { "type": 26, "label": "Ban", "custom_id": "ban", "style": 2 }
+        ]},
+        { "components": [ { "type": 26, "label": "View History", "style": 3, "url": "https://example.com" } ] }
+      ]}
+    ]}
+  ]
+}
+```
 
 ## Comparing themes and widths
 

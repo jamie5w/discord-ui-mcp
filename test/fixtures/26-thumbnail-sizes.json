@@ -1,0 +1,104 @@
+{
+  "description": "Thumbnail sizes 0-4; the responsive ones shrink a step in narrow chats",
+  "files": [
+    {
+      "name": "checker.png",
+      "path": "assets/checker.png"
+    }
+  ],
+  "message": {
+    "flags": 32768,
+    "attachments": [
+      {
+        "id": 0,
+        "filename": "checker.png"
+      }
+    ],
+    "components": [
+      {
+        "type": 10,
+        "content": "# Thumbnail sizes"
+      },
+      {
+        "type": 9,
+        "components": [
+          {
+            "type": 10,
+            "content": "### Large Responsive\nsize: 0"
+          }
+        ],
+        "accessory": {
+          "type": 11,
+          "size": 0,
+          "media": {
+            "url": "attachment://checker.png"
+          }
+        }
+      },
+      {
+        "type": 9,
+        "components": [
+          {
+            "type": 10,
+            "content": "### Large\nsize: 1"
+          }
+        ],
+        "accessory": {
+          "type": 11,
+          "size": 1,
+          "media": {
+            "url": "attachment://checker.png"
+          }
+        }
+      },
+      {
+        "type": 9,
+        "components": [
+          {
+            "type": 10,
+            "content": "### Medium Responsive\nsize: 2"
+          }
+        ],
+        "accessory": {
+          "type": 11,
+          "size": 2,
+          "media": {
+            "url": "attachment://checker.png"
+          }
+        }
+      },
+      {
+        "type": 9,
+        "components": [
+          {
+            "type": 10,
+            "content": "### Medium\nsize: 3"
+          }
+        ],
+        "accessory": {
+          "type": 11,
+          "size": 3,
+          "media": {
+            "url": "attachment://checker.png"
+          }
+        }
+      },
+      {
+        "type": 9,
+        "components": [
+          {
+            "type": 10,
+            "content": "### Small\nsize: 4"
+          }
+        ],
+        "accessory": {
+          "type": 11,
+          "size": 4,
+          "media": {
+            "url": "attachment://checker.png"
+          }
+        }
+      }
+    ]
+  }
+}

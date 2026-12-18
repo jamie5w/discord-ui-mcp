@@ -60,3 +60,22 @@ describe("validateModal", () => {
     expect(errorPaths(modal(label(t), label(t)))).toContain("components");
   });
 });
+
+describe("validateModal: color pickers", () => {
+  it("accepts color pickers in Labels", () => {
+    expect(errorPaths(modal(label({ type: 28, custom_id: "c" })))).toEqual([]);
+    expect(errorPaths(modal(label({ type: 28, custom_id: "c", required: false, default: 0xffffff })))).toEqual([]);
+  });
+
+  it("checks the custom_id and the default colour", () => {
+    const p = "components[0].component";
+    expect(errorPaths(modal(label({ type: 28 })))).toContain(`${p}.custom_id`);
+    expect(errorPaths(modal(label({ type: 28, custom_id: "c", default: 0x1000000 })))).toContain(`${p}.default`);
+    expect(errorPaths(modal(label({ type: 28, custom_id: "c", default: -1 })))).toContain(`${p}.default`);
+    expect(errorPaths(modal(label({ type: 28, custom_id: "c", default: 1.5 })))).toContain(`${p}.default`);
+  });
+
+  it("only allows color pickers inside a Label", () => {
+    expect(errorPaths(modal({ type: 28, custom_id: "c" }))).toContain("components[0]");
+  });
+});

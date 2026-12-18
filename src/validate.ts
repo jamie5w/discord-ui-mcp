@@ -3,7 +3,7 @@
  * Discord would reject before sending it. Errors are things Discord rejects;
  * warnings are things that are allowed but probably not intended.
  */
-import { ComponentType, ButtonStyle, MessageFlags, type Component, type MessagePayload, type ModalPayload, type Embed } from "./types.js";
+import { ComponentType, ButtonStyle, MenuActionItemStyle, MessageFlags, type Component, type MessagePayload, type ModalPayload, type Embed } from "./types.js";
 
 export interface Issue {
   path: string;
@@ -32,9 +32,20 @@ const V2_TOP_LEVEL = new Set<number>([
   ComponentType.File,
   ComponentType.Separator,
   ComponentType.Container,
+  ComponentType.Collapsible,
 ]);
 
 const V2_IN_CONTAINER = new Set<number>([
+  ComponentType.ActionRow,
+  ComponentType.Section,
+  ComponentType.TextDisplay,
+  ComponentType.MediaGallery,
+  ComponentType.File,
+  ComponentType.Separator,
+  ComponentType.Collapsible,
+]);
+
+const V2_IN_COLLAPSIBLE = new Set<number>([
   ComponentType.ActionRow,
   ComponentType.Section,
   ComponentType.TextDisplay,
@@ -150,29 +161,69 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
 
   const checkSelect = (c: Component, p: string) => selectIssues(c, p, err);
 
+  const checkOverflowMenu = (c: Component, p: string) => {
+    if (!isV2) err(p, "Overflow menus need the IS_COMPONENTS_V2 flag (32768).");
+    if (c.open !== undefined) warn(`${p}.open`, "open is display only (it draws the menu opened); remove it before sending to Discord.");
+    const groups = c.groups ?? [];
+    if (groups.length < 1 || groups.length > 8) err(`${p}.groups`, `Overflow menus need 1-8 groups (got ${groups.length}).`);
+    let items = 0;
+    groups.forEach((g, i) => {
+      const gp = `${p}.groups[${i}]`;
+      if (g.label !== undefined && (len(g.label) < 1 || len(g.label) > 80)) err(`${gp}.label`, "Group label must be 1-80 characters.");
+      const kids = g.components ?? [];
+      if (kids.length < 1) err(`${gp}.components`, "Overflow menu groups need at least one menu action item.");
+      kids.forEach((k, j) => {
+        items++;
+        count++;
+        const kp = `${gp}.components[${j}]`;
+        if (k.type !== ComponentType.MenuActionItem) {
+          err(kp, "Overflow menu groups can only contain menu action items (type 26).");
+          return;
+        }
+        const style = k.style ?? MenuActionItemStyle.Default;
+        if (style < 1 || style > 3) err(`${kp}.style`, "Menu action item style must be 1 (default), 2 (danger) or 3 (link).");
+        if (!k.label || len(k.label) > 80) err(`${kp}.label`, "Menu action item label must be 1-80 characters.");
+        if (k.description !== undefined && (len(k.description) < 1 || len(k.description) > 100))
+          err(`${kp}.description`, "Menu action item description must be 1-100 characters.");
+        if (style === MenuActionItemStyle.Link) {
+          if (!k.url) err(`${kp}.url`, "Link menu action items need a url.");
+          if (k.custom_id) err(`${kp}.custom_id`, "Link menu action items cannot have a custom_id.");
+          if (len(k.url) > 512) err(`${kp}.url`, "url is longer than 512 characters.");
+        } else {
+          if (!k.custom_id) err(`${kp}.custom_id`, "Menu action items other than links need a custom_id.");
+          if (k.url) err(`${kp}.url`, "Only link menu action items can have a url.");
+        }
+        if (len(k.custom_id) > 100) err(`${kp}.custom_id`, "custom_id is longer than 100 characters.");
+      });
+    });
+    if (items > 8) err(`${p}.groups`, `${items} menu action items in one overflow menu; the limit is 8 across all groups.`);
+  };
+
   const checkActionRow = (row: Component, p: string) => {
     const kids = row.components ?? [];
     if (!kids.length) err(`${p}.components`, "Action rows need at least one component.");
-    const buttons = kids.filter((k) => k.type === ComponentType.Button).length;
+    const buttons = kids.filter((k) => k.type === ComponentType.Button || k.type === ComponentType.OverflowMenu).length;
     const selects = kids.filter((k) => SELECT_TYPES.has(k.type)).length;
-    if (buttons > 5) err(`${p}.components`, `${buttons} buttons in one row; the limit is 5.`);
+    if (buttons > 5) err(`${p}.components`, `${buttons} buttons and overflow menus in one row; the limit is 5 combined.`);
     if (selects > 1) err(`${p}.components`, "An action row can hold only one select menu.");
-    if (selects && buttons) err(`${p}.components`, "An action row cannot mix buttons and a select menu.");
+    if (selects && buttons) err(`${p}.components`, "An action row cannot mix buttons or overflow menus with a select menu.");
     kids.forEach((k, i) => {
       count++;
       const kp = `${p}.components[${i}]`;
       if (k.type === ComponentType.Button) checkButton(k, kp);
+      else if (k.type === ComponentType.OverflowMenu) checkOverflowMenu(k, kp);
       else if (SELECT_TYPES.has(k.type)) checkSelect(k, kp);
       else if (k.type === ComponentType.TextInput) err(kp, "Text inputs can only be used in modals.");
       else err(kp, `Component type ${k.type} cannot be placed in an action row.`);
     });
   };
 
-  const checkV2 = (c: Component, p: string, inContainer: boolean) => {
+  const checkV2 = (c: Component, p: string, where: "top" | "container" | "collapsible") => {
     count++;
-    const allowed = inContainer ? V2_IN_CONTAINER : V2_TOP_LEVEL;
+    const allowed = where === "container" ? V2_IN_CONTAINER : where === "collapsible" ? V2_IN_COLLAPSIBLE : V2_TOP_LEVEL;
     if (!allowed.has(c.type)) {
-      err(p, `Component type ${c.type} is not allowed ${inContainer ? "inside a container" : "at the top level"}.`);
+      const place = where === "container" ? "inside a container" : where === "collapsible" ? "inside a collapsible item" : "at the top level";
+      err(p, `Component type ${c.type} is not allowed ${place}.`);
       return;
     }
     switch (c.type) {
@@ -191,14 +242,18 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
           if (k.type !== ComponentType.TextDisplay) err(`${p}.components[${i}]`, "Sections can only contain text displays.");
           else textChars += len(k.content);
         });
-        if (!c.accessory) err(`${p}.accessory`, "Sections need an accessory (a button or a thumbnail).");
+        if (!c.accessory) err(`${p}.accessory`, "Sections need an accessory (a button, a thumbnail or an overflow menu).");
         else {
           count++;
           if (c.accessory.type === ComponentType.Button) checkButton(c.accessory, `${p}.accessory`);
+          else if (c.accessory.type === ComponentType.OverflowMenu) checkOverflowMenu(c.accessory, `${p}.accessory`);
           else if (c.accessory.type === ComponentType.Thumbnail) {
             if (!c.accessory.media?.url) err(`${p}.accessory.media.url`, "Thumbnails need media.url.");
             if (len(c.accessory.description) > 1024) err(`${p}.accessory.description`, "description is longer than 1024 characters.");
-          } else err(`${p}.accessory`, "Section accessories must be a button or a thumbnail.");
+            const size = c.accessory.size;
+            if (size !== undefined && (!Number.isInteger(size) || size < 0 || size > 4))
+              err(`${p}.accessory.size`, "size must be 0 (large responsive), 1 (large), 2 (medium responsive), 3 (medium) or 4 (small).");
+          } else err(`${p}.accessory`, "Section accessories must be a button, a thumbnail or an overflow menu.");
         }
         break;
       }
@@ -219,15 +274,29 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
         break;
       case ComponentType.Container:
         if (!c.components?.length) err(`${p}.components`, "Containers need at least one component.");
-        (c.components ?? []).forEach((k, i) => checkV2(k, `${p}.components[${i}]`, true));
+        (c.components ?? []).forEach((k, i) => checkV2(k, `${p}.components[${i}]`, "container"));
         if (c.accent_color !== undefined && c.accent_color !== null && (c.accent_color < 0 || c.accent_color > 0xffffff))
           err(`${p}.accent_color`, "accent_color must be between 0 and 16777215.");
         break;
+      case ComponentType.Collapsible: {
+        // The collapsible and the components in its items count toward the 40; the items don't.
+        const items = c.items ?? [];
+        if (items.length < 1 || items.length > 10) err(`${p}.items`, `Collapsibles need 1-10 items (got ${items.length}).`);
+        items.forEach((it, i) => {
+          const ip = `${p}.items[${i}]`;
+          if (!it.label || len(it.label) > 100) err(`${ip}.label`, "Collapsible item label must be 1-100 characters.");
+          if (it.description !== undefined && it.description !== null && (len(it.description) < 1 || len(it.description) > 100))
+            err(`${ip}.description`, "Collapsible item description must be 1-100 characters.");
+          if (!it.components?.length) err(`${ip}.components`, "Collapsible items need at least one component.");
+          (it.components ?? []).forEach((k, j) => checkV2(k, `${ip}.components[${j}]`, "collapsible"));
+        });
+        break;
+      }
     }
   };
 
   if (isV2) {
-    comps.forEach((c, i) => checkV2(c, `components[${i}]`, false));
+    comps.forEach((c, i) => checkV2(c, `components[${i}]`, "top"));
     if (count > 40) err("components", `The message has ${count} components in total; the limit is 40.`);
     if (textChars > 4000) err("components", `Text displays contain ${textChars} characters in total; the limit is 4000.`);
     if (!comps.length) err("components", "Components V2 messages need at least one component.");
@@ -236,7 +305,7 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
     comps.forEach((c, i) => {
       const p = `components[${i}]`;
       if (c.type === ComponentType.ActionRow) checkActionRow(c, p);
-      else if (V2_TOP_LEVEL.has(c.type))
+      else if (V2_TOP_LEVEL.has(c.type) || c.type === ComponentType.OverflowMenu)
         err(p, `Component type ${c.type} is a Components V2 component; set flags to include IS_COMPONENTS_V2 (32768).`);
       else err(p, "Top-level components must be action rows (type 1).");
     });
@@ -248,6 +317,8 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
     if (c.custom_id) ids.set(c.custom_id, (ids.get(c.custom_id) ?? 0) + 1);
     c.components?.forEach(walk);
     if (c.accessory) walk(c.accessory);
+    c.groups?.forEach((g) => g.components?.forEach(walk));
+    if (c.type === ComponentType.Collapsible) c.items?.forEach((it) => it.components?.forEach(walk));
   };
   comps.forEach(walk);
   for (const [id, n] of ids) if (n > 1) err("components", `custom_id "${id}" is used ${n} times; custom_ids must be unique within a message.`);
@@ -262,6 +333,7 @@ const LABEL_CHILDREN = new Set<number>([
   ComponentType.RadioGroup,
   ComponentType.CheckboxGroup,
   ComponentType.Checkbox,
+  ComponentType.ColorPicker,
 ]);
 
 /**
@@ -345,6 +417,11 @@ export function validateModal(modal: ModalPayload): ValidationResult {
         if (opts.filter((o) => o.default).length > (c.max_values ?? opts.length)) err(`${p}.options`, "More options are marked default than max_values allows.");
         break;
       }
+      case ComponentType.ColorPicker:
+        customId(c, p);
+        if (c.default !== undefined && (typeof c.default !== "number" || !Number.isInteger(c.default) || c.default < 0 || c.default > 0xffffff))
+          err(`${p}.default`, "default must be an RGB integer from 0 (0x000000) to 16777215 (0xFFFFFF).");
+        break;
       case ComponentType.Checkbox:
         customId(c, p);
         if (c.required !== undefined) warn(`${p}.required`, "Checkboxes cannot be required; use a Checkbox Group with one option and required instead.");

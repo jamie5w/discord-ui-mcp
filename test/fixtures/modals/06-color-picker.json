@@ -1,0 +1,13 @@
+{
+  "description": "Color pickers (Discord's docs example): a required one with a default, and an optional one without",
+  "command": "vis-modal-color",
+  "modal": {
+    "custom_id": "vis_modal_color",
+    "title": "Team Setup",
+    "components": [
+      { "type": 18, "label": "Accent color", "description": "Used on your team's cards.", "component": { "type": 28, "custom_id": "accent_color", "required": true, "default": 5793266 } },
+      { "type": 18, "label": "Banner color", "description": "Leave blank to use the accent color.", "component": { "type": 28, "custom_id": "banner_color", "required": false } },
+      { "type": 18, "label": "Highlight color", "component": { "type": 28, "custom_id": "highlight_color", "required": false, "default": 13734469 } }
+    ]
+  }
+}

@@ -23,7 +23,8 @@ const componentSchema = z
       .number()
       .int()
       .describe(
-        "Component type: 1 action row, 2 button, 3-8 selects, 4 text input, 9 section, 10 text display, 11 thumbnail, 12 media gallery, 13 file, 14 separator, 17 container, 18 label, 19 file upload, 21 radio group, 22 checkbox group, 23 checkbox",
+        "Component type: 1 action row, 2 button, 3-8 selects, 4 text input, 9 section, 10 text display, 11 thumbnail (size 0-4), 12 media gallery, 13 file, 14 separator, 17 container, " +
+          "18 label, 19 file upload, 21 radio group, 22 checkbox group, 23 checkbox, 24 collapsible (items), 25 overflow menu (groups of 26 menu action items; display-only open: true draws it opened), 28 color picker",
       ),
   })
   .describe("A Discord component object, exactly as sent to the Discord API (nested components allowed).");
@@ -169,7 +170,7 @@ const modalSchema = z
       .array(componentSchema)
       .describe(
         "1-5 components: Text Display (10), or Label (18) with label, optional description and one component: text input (4), " +
-          "select (3, 5-8), file upload (19), radio group (21), checkbox group (22) or checkbox (23). A text input in an action row (1) still works but is deprecated.",
+          "select (3, 5-8), file upload (19), radio group (21), checkbox group (22), checkbox (23) or color picker (28). A text input in an action row (1) still works but is deprecated.",
       ),
   })
   .describe("The modal exactly as in the data of a MODAL (type 9) interaction response.");
@@ -262,7 +263,7 @@ server.registerTool(
     description:
       "Shows what one or more Discord messages will look like before you send them, as a PNG that matches the Discord client. " +
       "Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
-      "text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
+      "text displays, media galleries, separators, files, collapsibles, overflow menus), attachments, and ephemeral or slash command replies. Several messages render as a " +
       "channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
       "Also reports anything Discord would reject. For modals, use render_modal.",
     inputSchema: {

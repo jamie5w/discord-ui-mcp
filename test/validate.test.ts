@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { validateMessage } from "../src/validate.js";
+import { loadFixture } from "./load-fixture.js";
+import type { MessagePayload } from "../src/types.js";
 
 const paths = (m: object) => validateMessage(m).errors.map((e) => e.path);
 
@@ -52,5 +54,85 @@ describe("validateMessage", () => {
   it("rejects duplicate custom_ids", () => {
     const b = { type: 2, style: 1, label: "b", custom_id: "same" };
     expect(validateMessage({ components: [{ type: 1, components: [b, b] }] }).errors.some((e) => /unique/.test(e.message))).toBe(true);
+  });
+});
+
+describe("validateMessage: overflow menus, collapsibles and thumbnail sizes", () => {
+  const item = (label: string, extra: Record<string, unknown> = {}) => ({ type: 26, label, custom_id: label.toLowerCase(), ...extra });
+  const menu = (...groups: unknown[]) => ({ type: 25, groups });
+  const v2 = (...components: unknown[]) => ({ flags: 32768, components }) as MessagePayload;
+
+  it("accepts the new fixtures (written from Discord's docs)", async () => {
+    for (const f of ["24-overflow-menu", "25-collapsible", "26-thumbnail-sizes"]) {
+      const { input } = await loadFixture(f);
+      expect(validateMessage(input.message).errors, f).toEqual([]);
+    }
+  });
+
+  it("checks overflow menus in action rows", () => {
+    const ok = menu({ label: "More", components: [item("Kick"), item("Ban", { style: 2 }), { type: 26, label: "Docs", style: 3, url: "https://x.test" }] });
+    expect(paths(v2({ type: 1, components: [{ type: 2, style: 1, label: "A", custom_id: "a" }, ok] }))).toEqual([]);
+    // Up to 5 buttons and overflow menus combined, never with a select.
+    const buttons = Array.from({ length: 5 }, (_, i) => ({ type: 2, style: 2, label: "B", custom_id: `b${i}` }));
+    expect(paths(v2({ type: 1, components: [...buttons, menu({ components: [item("X")] })] }))).toContain("components[0].components");
+    const select = { type: 3, custom_id: "s", options: [{ label: "a", value: "a" }] };
+    expect(paths(v2({ type: 1, components: [select, menu({ components: [item("X")] })] }))).toContain("components[0].components");
+    // Needs the V2 flag.
+    expect(paths({ components: [{ type: 1, components: [menu({ components: [item("X")] })] }] })).toContain("components[0].components[0]");
+  });
+
+  it("checks overflow menu groups and menu action items", () => {
+    const at = (m: unknown) => paths(v2({ type: 1, components: [m] }));
+    const p = "components[0].components[0]";
+    expect(at(menu())).toContain(`${p}.groups`);
+    expect(at(menu({ components: Array.from({ length: 5 }, (_, i) => item(`A${i}`)) }, { components: Array.from({ length: 4 }, (_, i) => item(`B${i}`)) }))).toContain(`${p}.groups`);
+    expect(at(menu({ label: "x".repeat(81), components: [item("X")] }))).toContain(`${p}.groups[0].label`);
+    expect(at(menu({ components: [] }))).toContain(`${p}.groups[0].components`);
+    expect(at(menu({ components: [{ type: 2, style: 1, label: "B", custom_id: "b" }] }))).toContain(`${p}.groups[0].components[0]`);
+    expect(at(menu({ components: [{ type: 26, label: "Link", style: 3 }] }))).toContain(`${p}.groups[0].components[0].url`);
+    expect(at(menu({ components: [{ type: 26, label: "Link", style: 3, url: "https://x.test", custom_id: "l" }] }))).toContain(`${p}.groups[0].components[0].custom_id`);
+    expect(at(menu({ components: [{ type: 26, label: "No id" }] }))).toContain(`${p}.groups[0].components[0].custom_id`);
+    expect(at(menu({ components: [item("x".repeat(81))] }))).toContain(`${p}.groups[0].components[0].label`);
+    expect(at(menu({ components: [item("X", { style: 4 })] }))).toContain(`${p}.groups[0].components[0].style`);
+    // Menu action items count toward the 40 components and their custom_ids must be unique.
+    const res = validateMessage(v2({ type: 1, components: [{ type: 2, style: 1, label: "Kick", custom_id: "kick" }, menu({ components: [item("Kick")] })] }));
+    expect(res.errors.some((e) => /unique/.test(e.message))).toBe(true);
+  });
+
+  it("warns that open is display only", () => {
+    const res = validateMessage(v2({ type: 1, components: [{ ...menu({ components: [item("X")] }), open: true }] }));
+    expect(res.errors).toEqual([]);
+    expect(res.warnings.map((w) => w.path)).toContain("components[0].components[0].open");
+  });
+
+  it("accepts overflow menus as section accessories", () => {
+    const section = (accessory: unknown) => v2({ type: 9, components: [{ type: 10, content: "a" }], accessory });
+    expect(paths(section(menu({ components: [item("X")] })))).toEqual([]);
+    expect(paths(section({ type: 3, custom_id: "s", options: [{ label: "a", value: "a" }] }))).toContain("components[0].accessory");
+  });
+
+  it("checks collapsibles", () => {
+    const text = { type: 10, content: "a" };
+    expect(paths(v2({ type: 24, items: [{ label: "A", components: [text] }] }))).toEqual([]);
+    expect(paths(v2({ type: 17, components: [{ type: 24, items: [{ label: "A", components: [text] }] }] }))).toEqual([]);
+    expect(paths(v2({ type: 24, items: [] }))).toContain("components[0].items");
+    expect(paths(v2({ type: 24, items: Array.from({ length: 11 }, () => ({ label: "A", components: [text] })) }))).toContain("components[0].items");
+    expect(paths(v2({ type: 24, items: [{ label: "", components: [text] }] }))).toContain("components[0].items[0].label");
+    expect(paths(v2({ type: 24, items: [{ label: "A", description: "x".repeat(101), components: [text] }] }))).toContain("components[0].items[0].description");
+    expect(paths(v2({ type: 24, items: [{ label: "A", components: [] }] }))).toContain("components[0].items[0].components");
+    // No collapsibles or containers inside collapsibles.
+    const nested = v2({ type: 24, items: [{ label: "A", components: [{ type: 24, items: [{ label: "B", components: [text] }] }] }] });
+    expect(paths(nested)).toContain("components[0].items[0].components[0]");
+    expect(paths(v2({ type: 24, items: [{ label: "A", components: [{ type: 17, components: [text] }] }] }))).toContain("components[0].items[0].components[0]");
+    // The collapsible and its items' components count toward the 40; the items don't.
+    const items = Array.from({ length: 10 }, () => ({ label: "A", components: [text, text, text] }));
+    expect(paths(v2({ type: 24, items }, ...Array.from({ length: 9 }, () => text)))).toEqual([]);
+    expect(paths(v2({ type: 24, items }, ...Array.from({ length: 10 }, () => text)))).toContain("components");
+  });
+
+  it("checks thumbnail sizes", () => {
+    const section = (size: number) => v2({ type: 9, components: [{ type: 10, content: "a" }], accessory: { type: 11, size, media: { url: "https://x.test/a.png" } } });
+    for (const size of [0, 1, 2, 3, 4]) expect(paths(section(size))).toEqual([]);
+    expect(paths(section(5))).toContain("components[0].accessory.size");
   });
 });

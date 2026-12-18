@@ -1,4 +1,4 @@
-import { ComponentType, ButtonStyle, type Component, type MentionContext } from "../types.js";
+import { ComponentType, ButtonStyle, MenuActionItemStyle, ThumbnailSize, type Component, type MentionContext } from "../types.js";
 import { esc, cssColor, defaultAvatarUrl } from "./util.js";
 import { partialEmojiUrl } from "./emoji.js";
 import { renderMarkdown, type RenderContext } from "./markdown.js";
@@ -10,6 +10,11 @@ const LAUNCH_ICON =
 
 const CHEVRON =
   '<svg aria-hidden="true" role="img" width="18" height="18" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M5.3 9.3a1 1 0 0 1 1.4 0l5.3 5.29 5.3-5.3a1 1 0 1 1 1.4 1.42l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.42Z"></path></svg>';
+
+const DOTS_ICON =
+  '<svg class="overflow-icon" aria-hidden="true" role="img" width="20" height="20" fill="none" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M4 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10-2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"></path></svg>';
+const ARROW_UP_RIGHT =
+  '<svg class="menu-link-icon" aria-hidden="true" role="img" width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4a1 1 0 0 0 0 2h10.59L4.3 18.3a1 1 0 1 0 1.4 1.4L18 7.42V18a1 1 0 1 0 2 0V5a1 1 0 0 0-1-1H6Z"></path></svg>';
 
 const STYLE_CLASS: Record<number, string> = {
   [ButtonStyle.Primary]: "primary",
@@ -126,9 +131,38 @@ export function renderSelect(s: Component, mentions: MentionContext, inModal = f
   );
 }
 
+/** One Menu Action Item (type 26) in an opened Overflow Menu. */
+function renderMenuItem(item: Component, mentions: MentionContext): string {
+  const style = item.style ?? MenuActionItemStyle.Default;
+  const emojiUrl = item.emoji ? partialEmojiUrl(item.emoji, mentions.emojis) : undefined;
+  const emoji = emojiUrl ? `<img class="menu-emoji" src="${esc(emojiUrl)}" alt="${esc(item.emoji?.name ?? "")}">` : "";
+  const desc = item.description ? `<div class="menu-item-desc">${esc(String(item.description))}</div>` : "";
+  const link = style === MenuActionItemStyle.Link ? ARROW_UP_RIGHT : "";
+  const cls = ["menu-item", style === MenuActionItemStyle.Danger && "danger", item.disabled && "disabled"].filter(Boolean).join(" ");
+  return `<div class="${cls}">${emoji}<div class="menu-item-text"><div class="menu-item-label">${esc(item.label ?? "")}</div>${desc}</div>${link}</div>`;
+}
+
+/**
+ * An Overflow Menu (type 25): a square secondary button with a "more" icon. With the display-only
+ * `open: true` its menu is drawn too; MESSAGE_LAYOUT_SCRIPT moves it out of any clipping parent.
+ */
+export function renderOverflowMenu(c: Component, mentions: MentionContext): string {
+  const button = `<div class="button secondary overflow${c.disabled ? " disabled" : ""}"><div class="contents emoji-only"><div class="content">${DOTS_ICON}</div></div></div>`;
+  let popout = "";
+  if (c.open) {
+    const groups = (c.groups ?? []).map((g) => {
+      const label = g.label ? `<div class="menu-group-label">${esc(g.label)}</div>` : "";
+      return `<div class="menu-group">${label}${(g.components ?? []).map((i) => renderMenuItem(i, mentions)).join("")}</div>`;
+    });
+    popout = `<div class="overflow-popout">${groups.join('<div class="menu-separator"></div>')}</div>`;
+  }
+  return `<div class="overflow-menu">${button}${popout}</div>`;
+}
+
 function renderActionRow(row: Component, mentions: MentionContext): string {
   const items = (row.components ?? []).map((c) => {
     if (c.type === ComponentType.Button) return renderButton(c, mentions);
+    if (c.type === ComponentType.OverflowMenu) return renderOverflowMenu(c, mentions);
     if (c.type >= ComponentType.StringSelect && c.type <= ComponentType.ChannelSelect && c.type !== ComponentType.TextInput)
       return renderSelect(c, mentions);
     return "";
@@ -164,6 +198,8 @@ function renderV2(c: Component, ctx: RenderContext): string {
       let accessory = "";
       if (acc?.type === ComponentType.Button) {
         accessory = `<div class="v2-accessory button-accessory">${renderButton(acc, ctx.mentions)}</div>`;
+      } else if (acc?.type === ComponentType.OverflowMenu) {
+        accessory = `<div class="v2-accessory button-accessory">${renderOverflowMenu(acc, ctx.mentions)}</div>`;
       } else if (acc?.type === ComponentType.Thumbnail) {
         accessory = `<div class="v2-accessory">${renderThumbnail(acc, ctx)}</div>`;
       }
@@ -189,6 +225,8 @@ function renderV2(c: Component, ctx: RenderContext): string {
       const size = typeof c.size === "number" ? c.size : att?.size;
       return renderFileCard(typeof c.name === "string" ? c.name : name, size);
     }
+    case ComponentType.Collapsible:
+      return renderCollapsible(c, ctx);
     case ComponentType.Container: {
       const accent = cssColor(c.accent_color ?? undefined);
       const children = (c.components ?? []).map((k) => renderV2(k, ctx)).join("");
@@ -199,13 +237,75 @@ function renderV2(c: Component, ctx: RenderContext): string {
   }
 }
 
+const THUMBNAIL_SIZE_CLASS: Record<number, string> = {
+  [ThumbnailSize.LargeResponsive]: "large responsive",
+  [ThumbnailSize.Large]: "large",
+  [ThumbnailSize.MediumResponsive]: "medium responsive",
+  [ThumbnailSize.Medium]: "medium",
+  [ThumbnailSize.Small]: "small",
+};
+
 function renderThumbnail(c: Component, ctx: RenderContext): string {
   const url = mediaUrl(c.media?.url, ctx);
   const w = c.media?.width;
   const h = c.media?.height;
   const square = !w || !h || w === h;
-  return `<div class="v2-thumbnail${square ? " square" : ""}"><img src="${esc(url)}" alt="${esc(c.description ?? "")}"></div>`;
+  const size = THUMBNAIL_SIZE_CLASS[c.size ?? 0] ?? THUMBNAIL_SIZE_CLASS[0];
+  return `<div class="v2-thumbnail ${size}${square ? " square" : ""}"><img src="${esc(url)}" alt="${esc(c.description ?? "")}"></div>`;
 }
+
+/**
+ * A Collapsible (type 24): a bordered box of items, each a header (label, optional description and
+ * a chevron) and, when `expanded`, its components. Items are collapsed by default, as in Discord.
+ */
+function renderCollapsible(c: Component, ctx: RenderContext): string {
+  const items = (c.items ?? []).map((item) => {
+    const expanded = item.expanded === true;
+    const desc = item.description ? `<div class="collapsible-desc">${esc(item.description)}</div>` : "";
+    const body = expanded ? `<div class="collapsible-body">${(item.components ?? []).map((k) => renderV2(k, ctx)).join("")}</div>` : "";
+    return (
+      `<div class="collapsible-item${expanded ? " expanded" : ""}"><div class="collapsible-header"><div class="collapsible-text">` +
+      `<div class="collapsible-label">${esc(item.label ?? "")}</div>${desc}</div><div class="collapsible-chevron">${CHEVRON}</div></div>${body}</div>`
+    );
+  });
+  return `<div class="v2-collapsible">${items.join("")}<div class="sizer" style="width:600px"></div></div>`;
+}
+
+/** The picker field of a Color Picker (type 28) in a modal Label: a swatch and the hex value. */
+export function renderColorPicker(c: Component): string {
+  const value = typeof c.default === "number" && c.default >= 0 && c.default <= 0xffffff ? c.default : undefined;
+  if (value === undefined) {
+    // Discord's wording for an empty picker has not been measured yet.
+    return `<div class="select color-picker"><div class="value"><span class="color-swatch empty"></span><span class="placeholder">Select a color</span></div><div class="icons">${CHEVRON}</div></div>`;
+  }
+  const hex = "#" + value.toString(16).padStart(6, "0").toUpperCase();
+  const clear = c.required === false ? CLEAR_ICON.replace("<svg ", '<svg class="clear" ') : "";
+  return (
+    `<div class="select color-picker"><div class="value"><span class="color-swatch" style="background:${hex}"></span>` +
+    `<span class="color-hex">${hex}</span></div><div class="icons">${clear}${CHEVRON}</div></div>`
+  );
+}
+
+/**
+ * In-page script for opened Overflow Menus: moves each menu into its chat panel (so containers
+ * don't clip it), places it 8px below its button, and grows the panel when the menu would
+ * hang off the bottom.
+ */
+export const OVERFLOW_LAYOUT_SCRIPT = `
+for (const p of document.querySelectorAll('.overflow-popout')) {
+  const button = p.parentElement.querySelector('.button');
+  const chat = p.closest('.chat');
+  if (!button || !chat) continue;
+  chat.style.position = 'relative';
+  chat.appendChild(p);
+  const c = chat.getBoundingClientRect();
+  const b = button.getBoundingClientRect();
+  const w = p.getBoundingClientRect().width;
+  p.style.left = Math.max(0, Math.min(b.left - c.left, c.width - w - 8)) + 'px';
+  p.style.top = (b.bottom - c.top + 8) + 'px';
+  const overhang = p.getBoundingClientRect().bottom + 16 - c.bottom;
+  if (overhang > 0) chat.style.paddingBottom = (parseFloat(getComputedStyle(chat).paddingBottom) + overhang) + 'px';
+}`;
 
 export function renderComponentsV2(components: Component[], ctx: RenderContext): string {
   return `<div class="v2">${components.map((c) => renderV2(c, ctx)).join("")}</div>`;
