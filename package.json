@@ -1,6 +1,6 @@
 {
   "name": "discord-visualiser-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that renders Discord messages, embeds and components (including Components V2) to images that match the Discord client.",
   "keywords": [
     "mcp",
