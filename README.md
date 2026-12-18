@@ -54,12 +54,12 @@ On Windows, use `"command": "cmd"` and put `"/c", "npx"` at the start of `args`.
 
 ## What your AI application does with it
 
-The server tells your AI application how to use it as soon as it connects. Whenever it builds or changes a message, embed, component layout or modal that Discord users will see, it:
+The server tells your AI application how to use it as soon as it connects. Whenever it builds or changes a message, embed, component layout or modal, it:
 
-1. Renders it with realistic content.
-2. Fixes anything hard to read, cluttered or that Discord would reject, and renders again until it looks right.
-3. Checks it in light and dark themes, then asks if you want to see the Nitro colour themes or others.
-4. Shows you the final preview of each message or modal when it's done. Every render is saved as a PNG (in your temp folder unless the AI picks a path), so there's always a file to open.
+1. Plans the design.
+2. Shows you 2 or 3 options, each in light and dark.
+3. Re-renders with your changes until you're happy.
+4. Builds the one you chose and shows you the final preview.
 
 To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, `/mcp__discord-ui__design_discord_ui`).
 

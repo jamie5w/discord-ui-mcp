@@ -508,19 +508,18 @@ function errorResult(err: unknown) {
  */
 const INSTRUCTIONS = `discord-ui renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
 
-Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Work out the API payload the code sends and render it.
-Newer components may not be supported by every Discord library yet. Check whether the library supports them and if not, inform the user and then try another approach supported by their library.
-If an updated version of their library supports it, suggest that they upgrade and allow them to decide.
+Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Design with the user first, then build:
 
-1. Render it with realistic content.
-2. Look at the image as a user would and fix anything that is hard to read, cluttered, truncated or confusing. Fix anything the tool says Discord would reject.
-3. Render again and repeat until the design is user friendly and visually appealing.
-4. Check it in both light and dark themes (theme ["dark", "light"]). Then ask the user if they also want to see it in the Nitro colour themes or other themes.
-5. When you're done, show the user the final preview(s). They can't see your tool results, so include the image or the saved PNG path in your reply.`;
+1. Plan what the message or modal needs to show and do.
+2. Render 2 or 3 clearly different design options with realistic content, each in light and dark (theme ["dark", "light"]). Fix anything hard to read or that Discord would reject before showing them.
+3. Show the user every option and ask which they prefer or what to change. They can't see your tool results, so include the images or saved PNG paths. Re-render with their changes until they're happy.
+4. Only then implement the chosen design. Render the payload your code sends and show it as the final preview.
+
+Newer components may not be supported by every Discord library yet. Check that the user's library supports them; if not, tell the user and use an approach it supports, or suggest upgrading if a newer version does.`;
 
 /** Appended to every render result so the loop continues even in clients that don't show the server instructions. */
 const RENDER_NEXT_STEP =
-	"Next: fix anything that looks off and render again. Check light and dark themes, then ask the user if they want other themes. When done, show the user the final preview.";
+	"Next: until the user has chosen a design, show them the options in light and dark and ask which they prefer or what to change. Once they're happy, implement it and show the final preview.";
 
 const server = new McpServer(
 	{ name: "discord-ui", version: VERSION },
@@ -533,8 +532,8 @@ server.registerTool(
 		title: "Render Discord messages",
 		description:
 			"Shows what one or more Discord messages will look like, as a PNG that matches the Discord client. Use it whenever you build or change " +
-			"a message, embed or component layout a Discord user will see, even if the user didn't ask: render, look, improve, and render again until " +
-			"the design is user friendly and visually appealing, then show the user the final PNG (its saved path is in the result). " +
+			"a message, embed or component layout a Discord user will see, even if the user didn't ask. Before writing code, render 2 or 3 design " +
+			"options in light and dark for the user to choose from and refine; after building, show the final PNG (its saved path is in the result). " +
 			"Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
 			"text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
 			"channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
@@ -626,8 +625,8 @@ server.registerTool(
 		title: "Render a Discord modal",
 		description:
 			"Shows what a modal (the popup form a MODAL interaction response opens) will look like, as a PNG that matches the Discord client. " +
-			"Use it whenever you build or change a modal, even if the user didn't ask: render, look, improve, and render again until the form is clear " +
-			"and easy to fill in, then show the user the final PNG (its saved path is in the result). It draws the " +
+			"Use it whenever you build or change a modal, even if the user didn't ask. Before writing code, render 2 or 3 design options in light and " +
+			"dark for the user to choose from and refine; after building, show the final PNG (its saved path is in the result). It draws the " +
 			"title, app icon, Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox " +
 			"groups and checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
 			"Pass several themes to compare them side by side. Also reports anything Discord would reject.",
@@ -733,7 +732,7 @@ server.registerPrompt(
 	{
 		title: "Design Discord UI with live previews",
 		description:
-			"Build or improve a Discord message, embed, component layout or modal, previewing and refining it until it looks right.",
+			"Design a Discord message, embed, component layout or modal with you, then build it.",
 		argsSchema: {
 			request: z
 				.string()
@@ -750,8 +749,8 @@ server.registerPrompt(
 					type: "text",
 					text:
 						`${request}\n\n` +
-						"Preview it with the discord-ui tools as you work and keep refining until it is user friendly and visually appealing. " +
-						"Check it in light and dark themes, then ask me if I want to see other themes. When you're done, show me the final preview(s).",
+						"Before writing code, plan the design and show me 2 or 3 options rendered with the discord-ui tools in light and dark. " +
+						"Let me pick one or ask for changes, and re-render until I'm happy. Then implement it and show me the final preview.",
 				},
 			},
 		],
