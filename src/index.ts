@@ -767,7 +767,7 @@ async function main() {
 	}
 	if (arg === undefined && process.stdin.isTTY) {
 		console.error(
-			"This is the discord-visualiser MCP server, which your MCP client starts for you.\n" +
+			"This is the discord-visualiser MCP server, which your AI application starts for you.\n" +
 				"To set it up, run: npx discord-visualiser-mcp init\n" +
 				"To run the server in this terminal anyway, add the argument: serve",
 		);

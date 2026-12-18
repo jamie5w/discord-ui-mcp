@@ -22,43 +22,28 @@ It covers regular messages and markdown, embeds, legacy buttons and selects, Com
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 20 or newer and an MCP client such as Claude Code, Claude Desktop, Cursor or VS Code. Open a terminal (on Windows, PowerShell) and run:
+You need [Node.js](https://nodejs.org) 20 or newer. Open a terminal (PowerShell on Windows) and run:
 
 ```sh
 npx discord-visualiser-mcp init
 ```
 
-The setup walks you through everything once:
+The setup adds the visualiser directly to the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. Along the way it:
 
-1. **Browser.** It checks that Chrome or Edge can start (Windows always has Edge). If neither can, it offers to download Playwright's headless Chromium (about 100 MB).
-2. **Discord's fonts (recommended).** It offers to download Discord's gg sans fonts to your computer so text looks and wraps exactly as it does in Discord. The fonts belong to Discord, so this project doesn't include them; this step fetches your own copy. If you skip it, everything still works, but text uses a fallback font and each render includes a warning saying so.
-3. **Your MCP clients.** It finds Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex and adds the server to the ones you pick. It only adds its own entry, and keeps a `.bak` copy of any settings file it changes.
-4. **A test render.** It renders a sample message so you know it all works.
+- **Checks for a browser.** Discord's app is built on Chromium, so the visualiser draws each message in Chrome or Edge to get Discord's exact layout and text wrapping. It runs in the background. Windows always has Edge; if you have neither, the setup offers to download Chromium (about 100 MB).
+- **Downloads Discord's font.** Previews need Discord's gg sans font to look like Discord. It belongs to Discord, so it isn't bundled; the setup fetches your own copy. You can skip this, but text will use a fallback font.
+- **Renders a test message** to check everything works.
 
-Restart your client. That's it: you don't need to mention the visualiser in your prompts. Ask for something like "add a /profile command that shows the user's stats" and the agent previews the reply as it builds it.
+Restart your AI application and ask for Discord messages as usual. It previews them as it builds them.
 
 **Please take a second to [star the repo](https://github.com/jamie5w/discord-visualiser-mcp) so other Discord developers can find it.**
 
-To check your setup later, run `npx discord-visualiser-mcp doctor`. It changes nothing.
-
-### Other commands
-
-| Command | What it does |
-|---|---|
-| `npx discord-visualiser-mcp init --yes` | Setup without questions: fetches the fonts and adds the server to every client it finds. Add `--skip-fonts`, `--install-browser` or `--clients cursor,vscode` to change that. |
-| `npx discord-visualiser-mcp fetch-fonts` | Downloads Discord's fonts again, for example after Discord updates them (`--force` replaces cached files). |
-| `npx discord-visualiser-mcp doctor` | Reports the browser, fonts and which clients are set up. |
+Run `npx discord-visualiser-mcp doctor` any time to check your setup, or `npx discord-visualiser-mcp --help` for the other commands.
 
 <details>
 <summary>Set it up by hand instead</summary>
 
-**Claude Code:**
-
-```sh
-claude mcp add -s user discord-visualiser -- npx -y discord-visualiser-mcp serve
-```
-
-**Claude Desktop, Cursor, Windsurf and most other clients:** add this to the client's MCP settings file. VS Code uses `"servers"` instead of `"mcpServers"`, and Codex uses `[mcp_servers.discord-visualiser]` in `~/.codex/config.toml`.
+For Claude Code, run `claude mcp add -s user discord-visualiser -- npx -y discord-visualiser-mcp serve`. For other AI applications, add this to their MCP settings (VS Code uses `"servers"` instead of `"mcpServers"`):
 
 ```json
 {
@@ -71,15 +56,13 @@ claude mcp add -s user discord-visualiser -- npx -y discord-visualiser-mcp serve
 }
 ```
 
-On Windows, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "discord-visualiser-mcp", "serve"]`, because clients can't start `npx` directly there.
-
-To run from a clone of this repository instead, run `npm install`, `npm run build` and `npm run setup` in it. The clients are then set up to start `dist/cli.js` from that folder.
+On Windows, use `"command": "cmd"` and put `"/c", "npx"` at the start of `args`.
 
 </details>
 
 ## What your agent does with it
 
-The server tells the agent how to use it as soon as it connects (through MCP server instructions, which Claude Code, Claude Desktop and most other clients pass on). Whenever the agent builds or changes a message, embed, component layout or modal that Discord users will see, it:
+The server tells the agent how to use it as soon as it connects (through MCP server instructions, which Claude Code, Claude Desktop and most other AI applications pass on). Whenever the agent builds or changes a message, embed, component layout or modal that Discord users will see, it:
 
 1. Renders it with realistic content.
 2. Fixes anything hard to read, cluttered or that Discord would reject, and renders again until it looks right.

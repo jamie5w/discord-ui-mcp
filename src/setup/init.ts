@@ -10,12 +10,12 @@ import { openFile, renderTestImage } from "./verify.js";
 const REPO = "https://github.com/jamie5w/discord-visualiser-mcp";
 
 export interface InitOptions {
-  /** Accept the defaults without asking: fetch fonts, set up every client found. */
+  /** Accept the defaults without asking: fetch fonts, set up every AI application found. */
   yes?: boolean;
   skipFonts?: boolean;
   /** Download Playwright's Chromium if no browser is found (asked when interactive). */
   installBrowser?: boolean;
-  /** Client ids to set up, instead of every client found. */
+  /** AI application ids to set up, instead of every one found. */
   clients?: string[];
 }
 
@@ -41,6 +41,11 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   }
 
   // 1. Browser
+  p.log.step(
+    "Browser\n" +
+      "Discord's app is built on Chromium, so the visualiser draws each message in Chrome or Edge\n" +
+      "to get Discord's exact layout and text wrapping. It runs in the background; no window opens.",
+  );
   const s = p.spinner();
   s.start("Looking for Chrome, Edge or Chromium");
   let browser = await checkBrowser();
@@ -70,12 +75,10 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   } else if (opts.skipFonts) {
     p.log.info("Skipped Discord's fonts. Text will use a fallback font.");
   } else {
-    p.note(
-      "gg sans is Discord's own font, so this project can't include it.\n" +
-        "This step downloads your own copy from discord.com, the same files\n" +
-        "the Discord web app loads. It stays on this computer.\n" +
-        "Without it, text uses a fallback font and wraps differently.",
-      "Discord's fonts",
+    p.log.step(
+      "Discord's font\n" +
+        "Previews need Discord's gg sans font to look and wrap like Discord. It belongs to Discord,\n" +
+        "so it isn't bundled; this downloads your own copy from discord.com. It stays on this computer.",
     );
     const wanted = ask
       ? exitIfCancelled(await p.confirm({ message: `Download Discord's fonts to ${dir}?`, initialValue: true }))
@@ -94,14 +97,19 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
     }
   }
 
-  // 3. Clients
+  // 3. AI applications
+  p.log.step(
+    "AI applications\n" +
+      "This adds the visualiser to the AI apps you already use, so they can preview Discord messages.\n" +
+      "Only its own entry is added to each app's settings, and a .bak copy of the file is kept.",
+  );
   const mode = detectLaunchMode();
   const server = serverCommand(mode);
   const statuses = new Map<Client, ClientStatus>();
-  s.start("Looking for MCP clients");
+  s.start("Looking for AI applications");
   for (const client of CLIENTS) statuses.set(client, await client.status());
   const found = CLIENTS.filter((c) => statuses.get(c)!.found);
-  s.stop(found.length ? `Found ${found.map((c) => c.name).join(", ")}` : "No supported MCP clients found");
+  s.stop(found.length ? `Found ${found.map((c) => c.name).join(", ")}` : "No supported AI applications found");
 
   let chosen: Client[];
   if (opts.clients) {
@@ -111,7 +119,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   } else if (found.length) {
     const ids = exitIfCancelled(
       await p.multiselect({
-        message: "Add discord-visualiser to which clients?",
+        message: "Add discord-visualiser to which AI applications?",
         options: CLIENTS.map((c) => {
           const st = statuses.get(c)!;
           return {
@@ -142,15 +150,15 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
     }
   }
   if (!chosen.length) {
-    p.note(genericSnippet(server), "Add this to your MCP client's settings");
+    p.note(genericSnippet(server), "Add this to your AI application's MCP settings");
   }
   if (mode === "local") {
-    p.log.info(`Clients will start the server from this folder (${server.args[0]}), so keep it where it is.`);
+    p.log.info(`Your AI applications will start the visualiser from this folder (${server.args[0]}), so keep it where it is.`);
   }
 
   // 4. Verify
   if (browser.ok) {
-    s.start("Rendering a test message");
+    s.start("Rendering a test message to check everything works");
     try {
       const result = await renderTestImage();
       s.stop(`Test render saved to ${result.path}`);
@@ -162,7 +170,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   }
 
   // 5. Next steps
-  const restart = done.length ? `Restart ${done.join(", ")}, then ask` : "Once it's added to your client, ask";
+  const restart = done.length ? `Restart ${done.join(", ")}, then ask` : "Once it's added to your AI application, ask";
   p.note(
     `${restart} something like:\n"Add a /profile command that shows the user's stats."\n` +
       "The agent previews the reply as it builds it.\n\n" +

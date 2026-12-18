@@ -2,24 +2,24 @@
 /**
  * Entry point for the `discord-visualiser-mcp` command.
  *
- * MCP clients start it with piped stdin, which runs the server. In a terminal
+ * AI applications (MCP clients) start it with piped stdin, which runs the server. In a terminal
  * with no arguments it runs the guided installer instead. Nothing here may
  * write to stdout before the server starts: stdout carries the MCP protocol.
  */
 const HELP = `Usage: discord-visualiser-mcp [command]
 
 Commands:
-  init           Guided setup: browser, Discord's fonts, MCP clients, test render
+  init           Guided setup: browser, Discord's font, AI applications, test render
                    --yes              accept the defaults without asking
                    --skip-fonts       don't download Discord's fonts
                    --install-browser  with --yes, download Chromium if no browser is found
-                   --clients <ids>    comma-separated: claude-code, claude-desktop,
+                   --apps <ids>       comma-separated: claude-code, claude-desktop,
                                       cursor, vscode, windsurf, codex
-  doctor         Check the browser, fonts and client setup without changing anything
+  doctor         Check the browser, font and AI application setup without changing anything
   fetch-fonts    Download Discord's fonts to the local cache [--out <dir>] [--force]
-  serve          Run the MCP server on stdio (what MCP clients start)
+  serve          Run the MCP server on stdio (what AI applications start)
 
-With no command, runs the server when started by an MCP client, or init in a terminal.`;
+With no command, runs the server when started by an AI application, or init in a terminal.`;
 
 function flag(args: string[], name: string): boolean {
   return args.includes(name);
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
     case "init":
     case "setup": {
       const { runInit } = await import("./setup/init.js");
-      const clients = option(args, "--clients");
+      const clients = option(args, "--apps") ?? option(args, "--clients");
       await runInit({
         yes: flag(args, "--yes") || flag(args, "-y"),
         skipFonts: flag(args, "--skip-fonts"),
