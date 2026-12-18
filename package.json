@@ -2,6 +2,11 @@
   "name": "discord-visualiser-mcp",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deluxejamie/discord-visualiser-mcp.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -37,6 +42,7 @@
   },
   "files": [
     "dist",
-    "scripts/fetch-fonts.mjs"
+    "scripts/fetch-fonts.mjs",
+    "NOTICE"
   ]
 }

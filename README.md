@@ -1,71 +1,107 @@
 # discord-visualiser-mcp
 
-A stdio MCP server that renders Discord messages to PNG images that match the Discord client. Use it to let coding agents and other tools see the messages, embeds and components they build before sending them to Discord.
+[![GitHub stars](https://img.shields.io/github/stars/deluxejamie/discord-visualiser-mcp?style=flat&logo=github)](https://github.com/deluxejamie/discord-visualiser-mcp/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 
-It renders with Chromium, the engine Discord itself runs on, using Discord's own fonts and CSS values measured from the live Discord client. The layout regression tests check rendered element positions against measurements from Discord to within half a pixel.
+An MCP server that shows your coding agent what a Discord message will actually look like, before your bot sends it.
 
-## What it renders
+> [!NOTE]
+> This project is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc. It is an independent MCP tool built to make developing for Discord much less painful.
 
-- **Messages:** author header with avatar, APP tag and timestamp; grouping of consecutive messages; `(edited)`; reactions; attachments (images as galleries, text files as previews, other files as file cards).
-- **Interactions:** the "*user* used /command" line on slash command replies, ephemeral messages ("Only you can see this • Dismiss message"), and the highlight on messages that mention the viewer (which also wins on an ephemeral reply that mentions you, as in Discord).
-- **Markdown:** headings, `-#` subtext, bold/italic/underline/strikethrough, spoilers, inline code, code blocks with syntax highlighting, quotes (`>` and `>>>`), lists, masked links, URLs, user mentions, role mentions in the role's colour, channel mentions, `@everyone`, slash command mentions, `<t:…>` timestamps, unicode and custom emoji (including jumbo emoji).
-- **Embeds:** colour bar, author, title, description, inline and full-width fields, thumbnail, image, footer and timestamp, and Discord's merging of same-URL embeds into a 4-image gallery.
-- **Legacy components:** action rows, all button styles (with emoji, link icon, disabled), string selects (placeholder, the selected option, or tags for several) and user/role/mentionable/channel selects, including `default_values` (an inline value with a clear button, or removable pills when `max_values` is over 1).
-- **Components V2:** containers (accent colour), text displays, sections with button or thumbnail accessories, media galleries (every 1–10 item layout), separators (both spacings, with or without a divider) and files.
-- **Themes:** Discord's Dark, Ash, Onyx and Light themes, all 22 Nitro colour themes plus the limited-time Vice City theme (gradient backgrounds included), or a custom theme that overrides any colour token.
+## Why
 
-## Setup
+Building anything visual for a Discord bot means a slow loop: change the embed or component JSON, restart the bot, run the command in a test server, look at it, notice the button row wraps badly on narrow screens, and go round again. Components V2 made layouts more capable and the loop longer.
 
-Requires Node.js 20+ and Google Chrome, Microsoft Edge or Playwright's Chromium.
+Coding agents have it worse. They write message payloads all day but can't see Discord, so they guess at how a container, a media gallery or a section accessory will lay out, and you find out when it ships.
+
+This server closes that loop. Give it the same payload you would send to Discord's API and it returns a PNG of the message as the Discord client draws it, plus a list of anything Discord would reject (too many components, a label over the limit, a missing `custom_id`). Your agent can render, look, fix and render again without touching a real channel.
+
+## How close is it to Discord?
+
+Close enough to trust for layout decisions. The renderer runs in Chromium, the same engine as the Discord desktop and web clients, with Discord's own fonts. Every size, gap and colour was measured from the live Discord client rather than eyeballed, and the test suite checks element positions against those measurements to within half a pixel.
+
+It covers regular messages and markdown, embeds, legacy buttons and selects, Components V2 (containers, sections, media galleries, separators, files), slash command replies, ephemeral messages, modals, mentions, reactions and attachments. It renders all four base themes (Dark, Ash, Onyx, Light), every Nitro colour theme, and custom themes. See [what isn't rendered yet](#limitations).
+
+## Quick start
+
+Setup takes about five minutes. You only do it once.
+
+### What you need
+
+| | Required? | Notes |
+|---|---|---|
+| [Node.js](https://nodejs.org) 20 or newer | **Required** | Pick the LTS download. Check with `node -v` in a terminal. |
+| Google Chrome or Microsoft Edge | **Required** | Most computers already have one, and the server finds it automatically. Windows always has Edge. |
+| An MCP client | **Required** | For example Claude Code, Claude Desktop, Cursor or VS Code. |
+| [Git](https://git-scm.com) | Optional | Only for downloading with `git clone`. You can use **Code › Download ZIP** on GitHub instead. |
+
+### 1. Download and build
+
+Open a terminal (on Windows, PowerShell) and run:
 
 ```sh
+git clone https://github.com/deluxejamie/discord-visualiser-mcp.git
+cd discord-visualiser-mcp
 npm install
-npm run fetch-fonts   # downloads Discord's gg sans / gg mono fonts to a local cache
 npm run build
 ```
 
-`fetch-fonts` reads the font files from Discord's web client into your user cache directory (outside the repository, since the fonts are Discord's and must not be redistributed). Without them the server still works but uses fallback fonts, so text widths and wrapping will differ; render results then include a warning.
+If you downloaded the ZIP instead, extract it, open a terminal in the extracted folder, and run the last two commands.
 
-Browser selection: set `DISCORD_VISUALISER_CHROME` to a Chromium executable, or the server tries installed Chrome, then Edge, then Playwright's Chromium (`npx playwright install chromium`).
-
-### Adding it to an MCP client
-
-Claude Code:
+### 2. Get Discord's fonts (recommended)
 
 ```sh
-claude mcp add discord-visualiser -- node /path/to/discord-visualiser-mcp/dist/index.js
+npm run fetch-fonts
 ```
 
-Other clients (JSON config):
+This downloads Discord's gg sans fonts to your computer so text looks and wraps exactly as it does in Discord. You can skip it and everything still works, but text uses a fallback font and each render includes a warning saying so. The fonts belong to Discord, so this project doesn't include them; this step fetches your own copy.
+
+### 3. Add it to your MCP client
+
+You need the full path to `dist/index.js` inside the folder you downloaded, for example `C:\Users\you\discord-visualiser-mcp\dist\index.js` or `/home/you/discord-visualiser-mcp/dist/index.js`.
+
+**Claude Code:** run this, with your path:
+
+```sh
+claude mcp add discord-visualiser -- node /full/path/to/discord-visualiser-mcp/dist/index.js
+```
+
+**Claude Desktop, Cursor and most other clients:** add this to the client's MCP settings file, with your path. (VS Code uses the same entry but under `"servers"` instead of `"mcpServers"`.) On Windows, write each `\` in the path as `\\`.
 
 ```json
 {
   "mcpServers": {
-    "discord-visualiser": { "command": "node", "args": ["/path/to/discord-visualiser-mcp/dist/index.js"] }
+    "discord-visualiser": {
+      "command": "node",
+      "args": ["/full/path/to/discord-visualiser-mcp/dist/index.js"]
+    }
   }
 }
 ```
+
+Restart the client, then ask it something like "build a Components V2 welcome message for my bot and show me how it looks in light and dark theme."
+
+### Optional settings
+
+- **No Chrome or Edge?** Run `npx playwright install chromium` and the server will use that instead.
+- **Use a specific browser:** set the environment variable `DISCORD_VISUALISER_CHROME` to the browser's executable.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `render_message` | Renders one message payload. Returns the PNG plus a summary, including anything Discord would reject. |
-| `render_conversation` | Renders up to 50 messages as a channel, grouping consecutive messages by the same author. |
-| `render_matrix` | Renders the same messages once per theme and width, side by side in one labelled image. |
-| `validate_message` | Checks a payload against Discord's limits and component rules without rendering. |
-| `list_themes` | Lists built-in themes, the colour tokens a custom theme can override, and font status. |
-| `compare_images` | Compares two PNGs (for example a render and a screenshot of Discord) and returns the difference. |
+| `render_message` | Renders one message payload to a PNG, with a summary of anything Discord would reject. |
+| `render_conversation` | Renders up to 50 messages as a channel, grouping consecutive messages from the same author. |
+| `render_matrix` | Renders the same messages across several themes and widths in one labelled image. |
+| `render_modal` | Renders a modal (the popup form opened by a modal interaction response), including error states. |
+| `validate_message` | Checks a payload against Discord's limits and component rules without rendering it. |
+| `validate_modal` | Checks a modal against Discord's limits and component rules without rendering it. |
+| `list_themes` | Lists the built-in themes, the colour tokens a custom theme can override, and font status. |
+| `compare_images` | Diffs two PNGs, for example a render and a screenshot of the real thing. |
 
-`message` is the payload exactly as sent to Discord's API: `content`, `embeds`, `components`, `attachments`, `flags` (`32768` for Components V2) and optionally `reactions`.
-
-Per message you can also pass `mentioned` (the viewer is mentioned, so the message is highlighted) and `interaction` (`{ "name": "ping", "user": { "name": "Jamie", "color": "#e91e63" } }` for the "used /ping" line). Set flag `64` in `message.flags` for an ephemeral message.
-
-Render options: `theme`, `width` (default 800), `scale` (pixel ratio), `padding`, `transparent`, `locale` (default `en-US`), `time_zone` (default `UTC`), `now`, `reveal_spoilers`, `context` and `output_path`.
-
-`context` supplies what Discord would look up: names for `<@user>`, `<@&role>` (with colour) and `<#channel>` mentions (also used for select `default_values`, where a user can have an `avatar_url`), custom emoji URLs, and URLs (or data URLs) for `attachment://` files.
-
-### Example
+A minimal call to `render_message`:
 
 ```json
 {
@@ -89,48 +125,25 @@ Render options: `theme`, `width` (default 800), `scale` (pixel ratio), `padding`
 }
 ```
 
-### Comparing themes and widths
+The full list of options, themes, custom theme tokens, local image files and mention context is in [docs/reference.md](docs/reference.md).
 
-`render_matrix` takes the same `messages` as `render_conversation` and lays out one panel per theme, with one row per width:
+## Limitations
 
-```json
-{ "messages": [{ "message": { "content": "Hello" } }], "themes": "base", "widths": [800, 420] }
-```
+Not rendered yet, or approximated without being measured against Discord:
 
-`themes` is a list of theme names or custom themes, or a set: `base` (Dark, Ash, Onyx, Light; the default), `colour` (the 23 colour themes) or `all`. `columns` sets the panels per row (default: up to 4), and `labels: false` hides the panel labels. Up to 40 panels.
+- Replies, polls, stickers, threads and compact message display.
+- Modals are drawn at full height, unfocused, with their default values. Discord scrolls modals taller than the window (at most 800px) and focuses the first legacy text input.
+- Your own reactions (`me`) styling, revealed spoilers, and spoilered media or containers.
+- File icons other than text and archive files fall back to a plain document icon.
+- Images served through Discord's media proxy can crop a pixel or two differently in galleries.
+- UI strings such as "Yesterday at" and "Only you can see this" are always English. Dates and times do follow the locale.
 
-### Themes
+Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/deluxejamie/discord-visualiser-mcp/issues) with the payload and a screenshot.
 
-`dark`, `ash`, `onyx` and `light` are Discord's base themes. The Nitro colour themes are `mint-apple`, `citrus-sherbert`, `retro-raincloud`, `hanami`, `sunrise`, `candyfloss`, `lofi-vibes`, `desert-khaki`, `sunset`, `chroma-glow`, `forest`, `crimson-moon`, `midnight-blurple`, `mars`, `dusk`, `under-the-sea`, `retro-storm`, `neon-nights`, `strawberry-lemonade`, `aurora`, `sepia` and `blurple-twilight`, plus `vice-city`. In Discord a colour theme's gradient spans the whole window; here it spans the rendered image.
+## Contributing
 
-### Custom themes
+Bug reports, fixes and new Discord features are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the development setup, how fidelity is tested, and how to recalibrate the renderer after a Discord client update.
 
-```json
-{ "theme": { "base": "dark", "tokens": { "bg-chat": "#101014", "embed-bg": "#1c1c22", "text-link": "#00b0f4" } } }
-{ "theme": { "base": "dark", "tokens": { "bg-gradient": "linear-gradient(135deg, #ff0080, #7928ca)", "bg-overlay": "#000000b3" } } }
-```
+## License
 
-Any theme can be the `base`, colour themes included. Call `list_themes` with `include_tokens` for every token and its value in each theme.
-
-## How fidelity is kept
-
-All sizes, spacing and colours come from the live Discord client: fixtures in `test/fixtures` are posted to a test channel by a bot, then the real elements' computed styles and positions are measured in the browser. `test/geometry.test.ts` holds those measurements and fails if the renderer drifts.
-
-To recalibrate after a Discord update:
-
-1. Put `BOT_TOKEN`, `TESTING_CHANNEL` and `TESTING_GUILD` in `.env` (a bot in a private test server). For the mention fixtures also set `TEST_USER` (your test account) and `TEST_ROLE` (a coloured, mentionable role that account has).
-2. `npm run send-fixtures` posts every fixture (with uploads, reactions and edits) to the channel. Fixtures with an `interaction` field are slash command replies: run `npm run interactions`, which registers a test command for each and answers it, then use the commands from your test account.
-3. Measure the elements in the Discord client and update `test/geometry.test.ts`, `src/render/styles.ts` and `src/themes.ts`.
-4. `npm test` and `npx tsx scripts/measure.ts <fixture> <selector…>` compare the renderer.
-
-`npm run render -- <outDir> [theme] [width]` renders every fixture to PNG for a visual check.
-
-## Known gaps
-
-These are not rendered yet, or are approximations that were not measured against Discord:
-
-- Replies, polls, stickers, threads, modals and compact message display.
-- Your-own-reaction (`me`) styling, revealed spoilers and spoilered media or containers.
-- File icons other than text and archive files use a blank document icon.
-- Images Discord serves through its media proxy can be cropped a pixel or two differently in galleries.
-- UI text ("Yesterday at", "Only you can see this") is English in every locale; dates and times follow the locale.
+[MIT](LICENSE). This covers the code in this repository. Discord's fonts, icons and visual design belong to Discord Inc. and are not licensed by this project; [NOTICE](NOTICE) lists the Discord assets in the code. Emoji are rendered with [Twemoji](https://github.com/jdecked/twemoji), whose graphics are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -1,0 +1,51 @@
+discord-visualiser-mcp
+Copyright (c) 2026 deluxejamie
+
+The source code in this repository is licensed under the MIT License (see
+LICENSE), except for the third-party material listed below, which is not
+licensed by this project.
+
+This project is not affiliated with, endorsed by, or sponsored by Discord Inc.
+"Discord" and the Discord logo are trademarks of Discord Inc.
+
+
+Discord assets
+--------------
+
+The following belong to Discord Inc. and are NOT covered by the MIT License.
+They are included only so the renderer can reproduce the Discord client's
+appearance. If you reuse this code outside that purpose, remove or replace them.
+
+1. Icon SVG path data reproduced from the Discord client:
+
+   src/render/components.ts  LAUNCH_ICON, CHEVRON, CLEAR_ICON, ROLE_PATH, HASH_PATH
+   src/render/files.ts       file icon artwork (DOC_BODY, GLYPHS), CODE_ICON,
+                             EXPAND_ICON, MORE_ICON
+   src/render/markdown.ts    HASH_ICON
+   src/render/message.ts     ADD_REACTION_ICON, APPS_ICON, EYE_ICON
+   src/render/modal.ts       CLOSE_ICON, WARNING_ICON, UPLOAD_ICON, RADIO, CHECK
+
+2. The gg sans and gg mono fonts. These are not included in this repository.
+   `npm run fetch-fonts` downloads them from Discord's web client into each
+   user's local cache, and they must not be committed or redistributed.
+
+3. Default avatars and custom emoji images, which are loaded at render time
+   from Discord's CDN (cdn.discordapp.com) and are not included in this
+   repository.
+
+Measured values in this repository (sizes, spacing and colours of the Discord
+client) are factual measurements and are part of the MIT-licensed code.
+
+
+Third-party open source
+-----------------------
+
+Twemoji (https://github.com/jdecked/twemoji)
+  Code: MIT License. Graphics: CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/).
+  Emoji graphics are loaded at render time from the jsDelivr CDN and are not
+  included in this repository. Copyright Twitter, Inc. and other contributors;
+  graphics licensed under CC BY 4.0.
+
+Other dependencies are installed from npm under their own licenses (MIT, ISC,
+BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0 and Apache-2.0 for playwright-core).
