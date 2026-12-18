@@ -31,7 +31,6 @@ import {
 import { PRESETS } from "./theme-presets.js";
 import type { ModalPayload, RenderMessageInput } from "./types.js";
 
-
 // ------------------------------------------------------------------- schemas
 
 const componentSchema = z
@@ -508,18 +507,15 @@ function errorResult(err: unknown) {
  */
 const INSTRUCTIONS = `discord-ui renders Discord messages, embeds, components and modals as PNGs which perfectly match the Discord client.
 
-Use it whenever you build or change Discord UI that users will see, even if the user didn't ask.
+Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Your objective is to make visually appealing, intuitive and unique designs.
 
-1. Plan what the message or modal needs to show and do.
-2. Render 2 or 3 distinct different design options with realistic content in dark mode. If the designs include image generation, you should also render it in light mode. You should make visually appealing, intuitive, and professional interfaces. Any designs which aren't should be fixed before showing it to them.
-3. Show the user every option and ask which they prefer or what to change. They can't see your tool results, so include clickable links to the images. Re-render with their changes until they're happy.
-4. Only then implement the chosen design. Render the payload your code sends and show it as the final preview.
+For each key aspect of the user interface, render a preview in light and dark mode with realistic content. Then critique the image with the objective of improving visual appeal and ease of use, and render again. Once you believe the user will be ecstatic with the design, share the latest previews with them, with links to the image files.
 
 Newer components may not be supported by every Discord library yet. Check that the user's library supports them; if not, tell the user and use an approach it supports, or suggest upgrading if a newer version does.`;
 
 /** Appended to every render result so the loop continues even in clients that don't show the server instructions. */
 const RENDER_NEXT_STEP =
-	"Next: until the user has chosen a design, show them the options in light and dark and ask which they prefer or what to change. Once they're happy, implement it and show the final preview.";
+	"Next: critique this render for visual appeal and ease of use, and render again until you believe the user will be ecstatic with the design. Then share the latest previews with them, with links to the image files.";
 
 const server = new McpServer(
 	{ name: "discord-ui", version: VERSION },
@@ -532,8 +528,8 @@ server.registerTool(
 		title: "Render Discord messages",
 		description:
 			"Shows what one or more Discord messages will look like, as a PNG that matches the Discord client. Use it whenever you build or change " +
-			"a message, embed or component layout a Discord user will see, even if the user didn't ask. Before writing code, render 2 or 3 design " +
-			"options in light and dark for the user to choose from and refine; after building, show the final PNG (its saved path is in the result). " +
+			"a message, embed or component layout a Discord user will see, even if the user didn't ask. Critique each render and refine the design, " +
+			"then show the user the final PNG (its saved path is in the result). " +
 			"Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
 			"text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
 			"channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
@@ -625,8 +621,8 @@ server.registerTool(
 		title: "Render a Discord modal",
 		description:
 			"Shows what a modal (the popup form a MODAL interaction response opens) will look like, as a PNG that matches the Discord client. " +
-			"Use it whenever you build or change a modal, even if the user didn't ask. Before writing code, render 2 or 3 design options in light and " +
-			"dark for the user to choose from and refine; after building, show the final PNG (its saved path is in the result). It draws the " +
+			"Use it whenever you build or change a modal, even if the user didn't ask. Critique each render and refine the design, then show the " +
+			"user the final PNG (its saved path is in the result). It draws the " +
 			"title, app icon, Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox " +
 			"groups and checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
 			"Pass several themes to compare them side by side. Also reports anything Discord would reject.",
@@ -732,7 +728,7 @@ server.registerPrompt(
 	{
 		title: "Design Discord UI with live previews",
 		description:
-			"Design a Discord message, embed, component layout or modal with you, then build it.",
+			"Design a Discord message, embed, component layout or modal with live previews.",
 		argsSchema: {
 			request: z
 				.string()
@@ -749,8 +745,8 @@ server.registerPrompt(
 					type: "text",
 					text:
 						`${request}\n\n` +
-						"Before writing code, plan the design and show me 2 or 3 options rendered with the discord-ui tools in light and dark. " +
-						"Let me pick one or ask for changes, and re-render until I'm happy. Then implement it and show me the final preview.",
+						"Render it with the discord-ui tools, critique each render for visual appeal and ease of use, and refine it until the design is right. " +
+						"Then show me the latest previews, with links to the image files.",
 				},
 			},
 		],
@@ -762,7 +758,9 @@ async function main() {
 	// anything else rather than ignore it and sit waiting on stdin.
 	const arg = process.argv[2];
 	if (arg !== undefined && arg !== "serve") {
-		console.error(`Unknown argument "${arg}". For setup, run: npx discord-ui-mcp init`);
+		console.error(
+			`Unknown argument "${arg}". For setup, run: npx discord-ui-mcp init`,
+		);
 		process.exit(1);
 	}
 	if (arg === undefined && process.stdin.isTTY) {

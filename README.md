@@ -5,7 +5,9 @@
 [![Node.js 20.12+](https://img.shields.io/badge/node-%3E%3D20.12-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 
-AI tools are bad at Discord UI because they can't see it. This MCP server lets them preview Discord messages, embeds, components and modals as images that match the Discord client, *before* your bot sends them.
+AI tools can't see the Discord UI they build. That leaves you with cluttered designs and the tedious task of testing every change in Discord. This MCP server lets them preview messages and modals as images that perfectly match the Discord client to tighten the feedback loop and allow them to reason about design themselves.
+
+![A captcha reply with five emoji tiles in Dark, Light, Sunset and Mint Apple. In Dark and Sunset the translucent tiles are clearly visible; in Light and Mint Apple they almost disappear and the highlighted tile becomes a grey box](docs/images/generated-image.png)
 
 > [!NOTE]
 > This project is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc.
@@ -18,13 +20,13 @@ You need [Node.js](https://nodejs.org) 20.12 or newer. Open a terminal (PowerShe
 npx discord-ui-mcp init
 ```
 
-The setup adds discord-ui-mcp directly into the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. It also:
+The setup configures discord-ui-mcp directly in the AI tools you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex). It also:
 
 - **Checks for a browser.** We use the Chromium rendering engine to draw each message, mimicking the environment in which Discord messages are rendered. It runs in the background and no windows are opened. Windows always has Edge; if you have no Chromium browser, the setup offers to download one (about 100 MB).
 - **Downloads Discord's font.** Discord's gg sans font makes text look and wrap like Discord. It can't be bundled, so the setup downloads your own copy.
 - **Renders a test message** to check everything works.
 
-Restart your AI application and ask for Discord messages as usual. It previews them as it builds them.
+Start a new chat and work on user-facing features for Discord as usual. It previews them as it builds them.
 
 It covers markdown, embeds, buttons and selects, Components V2, slash command replies, ephemeral messages, modals, mentions, reactions and attachments, in every Discord theme. Sizes and colours are measured from the live Discord client. See [limitations](#limitations).
 
@@ -35,83 +37,50 @@ Run `npx discord-ui-mcp doctor` any time to check your setup, or `npx discord-ui
 <details>
 <summary>Set it up by hand instead</summary>
 
-For Claude Code, run `claude mcp add -s user discord-ui -- npx -y discord-ui-mcp serve`. For other AI applications, add this to their MCP settings (VS Code uses `"servers"` instead of `"mcpServers"`):
+**1. A browser.** Google Chrome or Microsoft Edge is picked up automatically. Otherwise, download a Chromium build (about 100 MB):
+
+```sh
+npx playwright-core install chromium --only-shell
+```
+
+To use another Chromium-based browser, set `DISCORD_UI_CHROME` to its executable.
+
+**2. Discord's font.** Download your own copy into your user cache:
+
+```sh
+npx discord-ui-mcp fetch-fonts
+```
+
+**3. Add the server to your AI application.** For Claude Code, run `claude mcp add -s user discord-ui -- npx -y discord-ui-mcp serve`. For other AI applications, add this to their MCP settings (VS Code uses `"servers"` instead of `"mcpServers"`):
 
 ```json
 {
-  "mcpServers": {
-    "discord-ui": {
-      "command": "npx",
-      "args": ["-y", "discord-ui-mcp", "serve"]
-    }
-  }
+	"mcpServers": {
+		"discord-ui": {
+			"command": "npx",
+			"args": ["-y", "discord-ui-mcp", "serve"]
+		}
+	}
 }
 ```
 
 On Windows, use `"command": "cmd"` and put `"/c", "npx"` at the start of `args`.
 
-</details>
+**4. Check it.** Run `npx discord-ui-mcp doctor`, then restart your AI application.
 
-## What your AI application does with it
+**From a clone instead of npm.** Clone and build the repository:
 
-The server tells your AI application how to use it as soon as it connects. Whenever it builds or changes a message, embed, component layout or modal, it:
-
-1. Plans the design.
-2. Shows you 2 or 3 options, each in light and dark.
-3. Re-renders with your changes until you're happy.
-4. Builds the one you chose and shows you the final preview.
-
-To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, `/mcp__discord-ui__design_discord_ui`).
-
-## Tools
-
-| Tool | What it does |
-|---|---|
-| `render_messages` | Renders one or more messages to a PNG, grouped as in a channel, with a summary of anything Discord would reject. Pass several themes or widths to compare them in one image. |
-| `render_modal` | Renders a modal (the popup form opened by a modal interaction response), including error states, in one theme or several. |
-
-A minimal call to `render_messages`:
-
-```json
-{
-  "messages": [
-    {
-      "message": {
-        "flags": 32768,
-        "components": [
-          {
-            "type": 17,
-            "accent_color": 5793266,
-            "components": [
-              { "type": 10, "content": "## Deploy finished\nAll checks passed." },
-              { "type": 14, "divider": true, "spacing": 1 },
-              { "type": 1, "components": [{ "type": 2, "style": 5, "label": "Open logs", "url": "https://example.com" }] }
-            ]
-          }
-        ]
-      },
-      "author": { "name": "Deploy Bot" }
-    }
-  ],
-  "theme": "ash",
-  "width": 700
-}
+```sh
+git clone https://github.com/jamie5w/discord-ui-mcp.git
+cd discord-ui-mcp
+npm install
+npm run fetch-fonts
+npm run build
 ```
 
-The full list of options, themes, custom theme tokens, local image files and mention context is in [docs/reference.md](docs/reference.md).
+Then, in step 3, point your AI application at the build instead of `npx`: use `"command": "node"` and `"args": ["/path/to/discord-ui-mcp/dist/cli.js", "serve"]`, or for Claude Code run `claude mcp add -s user discord-ui -- node /path/to/discord-ui-mcp/dist/cli.js serve`. Run `git pull && npm install && npm run build` to update.
 
-## Limitations
-
-Not rendered yet, or approximated without being measured against Discord:
-
-- Replies, polls, stickers, threads and compact message display.
-- Modals are drawn at full height, unfocused, with their default values. Discord scrolls modals taller than the window (at most 800px) and focuses the first legacy text input.
-- Your own reactions (`me`) styling, revealed spoilers, and spoilered media or containers.
-- File icons other than text and archive files fall back to a plain document icon.
-- Images served through Discord's media proxy can crop a pixel or two differently in galleries.
-- UI strings such as "Yesterday at" and "Only you can see this" are always English. Dates and times do follow the locale.
-
-Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/jamie5w/discord-ui-mcp/issues) with the payload and a screenshot.
+</details>
 
 ## Support the project
 
@@ -119,8 +88,10 @@ Discord changes its client regularly, so small drifts will happen between recali
 
 ## Contributing
 
-Bug reports, fixes and new Discord features are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the development setup, how fidelity is tested, and how to recalibrate the renderer after a Discord client update.
+Contributions and feedback are extremely welcome! Shoot me a message on discord ([@trustfunds](https://discord.com/users/501777482282958850)) or submit a PR. [CONTRIBUTING.md](CONTRIBUTING.md) explains the development setup, how fidelity is tested, and how to recalibrate the renderer after a Discord client update.
 
 ## License
 
-[MIT](LICENSE). This covers the code in this repository. Discord's fonts, icons and visual design belong to Discord Inc. and are not licensed by this project; [NOTICE](NOTICE) lists the Discord assets in the code. Emoji are rendered with [Twemoji](https://github.com/jdecked/twemoji), whose graphics are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+This project is licenced under [MIT](LICENSE), which covers the code in this repository. Discord's fonts, icons and visual design belong to Discord Inc. and are not licensed by this project; [NOTICE](NOTICE) lists the Discord assets in the code. **Do not use Discord's intellectual property for commercial purposes**.
+
+Emojis are rendered with [Twemoji](https://github.com/jdecked/twemoji), whose graphics are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
