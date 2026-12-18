@@ -58,7 +58,7 @@ A fixture is a JSON file with the API payload in `message`, plus optional `files
 
 ## Publishing to npm
 
-`npm publish` cleans and rebuilds `dist/` first (`prepublishOnly`). Before publishing, bump `version` in `package.json` (the server reads its version from there), then check the package with `npm pack --dry-run`: it should hold only `dist/`, `NOTICE`, `LICENSE`, `README.md` and `package.json`, and never any font files.
+`npm pack` and `npm publish` clean and rebuild `dist/` first (`prepack`). Before publishing, bump `version` in `package.json` (the server reads its version from there), then check the package with `npm pack --dry-run`: it should hold only `dist/`, `NOTICE`, `LICENSE`, `README.md` and `package.json`, and never any font files.
 
 When an MCP client changes where it keeps its settings, update its entry in `src/setup/clients.ts`.
 
