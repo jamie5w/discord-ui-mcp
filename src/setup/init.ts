@@ -31,7 +31,9 @@ function exitIfCancelled<T>(value: T): Exclude<T, symbol> {
 
 /** A key step's heading: the title in bold, the description in grey. */
 function step(title: string, description: string): void {
-  p.log.step(`${styleText("bold", title)}\n${styleText("gray", description)}`);
+  // Style each line on its own: the log adds its "│" prefix per line, which ends any colour.
+  const lines = description.split("\n").map((line) => styleText("gray", line));
+  p.log.step([styleText("bold", title), ...lines].join("\n"));
 }
 
 function nodeTooOld(): boolean {
