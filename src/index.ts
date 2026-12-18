@@ -275,32 +275,19 @@ function errorResult(err: unknown) {
  * Sent to the client when it connects. Clients that support MCP server instructions (Claude Code, Claude Desktop and
  * others) add this to the agent's context, so the agent uses the tools without the user having to ask.
  */
-const INSTRUCTIONS = `discord-visualiser renders Discord messages, embeds, components (including Components V2) and modals to PNGs that match the real Discord client, so you can see a design before anyone ships it.
+const INSTRUCTIONS = `discord-visualiser renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
 
-WHEN TO USE IT
-Use it, without being asked, whenever you create or change anything a Discord user will see: message content, embeds, buttons, select menus, Components V2 layouts (containers, sections, galleries, separators, files), slash command and ephemeral replies, and modals. This applies in any language or library (discord.js, discord.py, Pycord, JDA, Discord.Net, serenity, raw API calls): work out the API payload the code produces and render that. Don't ship user-facing Discord UI you haven't looked at.
+Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Work out the API payload the code sends and render it.
 
-HOW TO USE IT
-1. Render the draft with render_messages (or render_modal for a modal). Use realistic content: real labels, typical values for dynamic text, and the worst case where it matters (longest names, most items, empty states). If the code builds several states (loading, success, error, paginated pages), render each one.
-2. Look at the image critically, as the person who will use it, and fix what you see:
-   - Hierarchy: the most important information is first and stands out; it is easy to scan.
-   - Nothing is truncated, cramped, wrapped awkwardly or wider than it needs to be.
-   - Actions are clear: short, specific button labels; one primary action at most; related controls grouped; destructive actions use the danger style.
-   - Consistent spacing, accent colours and emoji use; no walls of text; separators and sections used to group, not decorate.
-   - Readable in dark and light themes and on narrow screens: check theme "base" (or ["dark", "light"]) with width [420, 800] in one grid.
-   - Fix every error and warning the tool reports. Errors mean Discord would reject the payload.
-3. Change the code, render again, and repeat until the design is user friendly and visually appealing, not just valid. Two to four rounds is normal. Mention notable design changes you made to the user.
-4. When the work is done, show the user the final preview of every message or modal you built or changed. The user cannot see your tool results, so a preview you only looked at doesn't count. Every render is saved as a PNG and its path is in the result (pass output_path to choose where, such as a previews folder in the project). In your final reply, include each final image, or its file path if you can't show images, with one line on what it shows.
-
-TIPS
-- Mentions render as names when you pass context.users, context.roles or context.channels.
-- Image url fields accept local file paths, so you can preview with the project's own assets.
-- Set author (name, avatar_url) to the bot's real name and avatar so the preview looks like the real thing.`;
+1. Render it with realistic content.
+2. Look at the image as a user would and fix anything that is hard to read, cluttered, truncated or confusing. Fix anything the tool says Discord would reject.
+3. Render again and repeat until the design is user friendly and visually appealing.
+4. Check it in both light and dark themes (theme ["dark", "light"]). Then ask the user if they also want to see it in the Nitro colour themes or other themes.
+5. When you're done, show the user the final preview(s). They can't see your tool results, so include the image or the saved PNG path in your reply.`;
 
 /** Appended to every render result so the loop continues even in clients that don't show the server instructions. */
 const RENDER_NEXT_STEP =
-  "Next: check this image for hierarchy, truncation, cramped or awkward wrapping, unclear actions and theme or width problems, fix what you find, and render again. " +
-  "When the work is done, show the user the final preview (the saved PNG above) in your reply.";
+  "Next: fix anything that looks off and render again. Check light and dark themes, then ask the user if they want other themes. When done, show the user the final preview.";
 
 const server = new McpServer({ name: "discord-visualiser", version: VERSION }, { instructions: INSTRUCTIONS });
 
@@ -451,9 +438,8 @@ server.registerPrompt(
           type: "text",
           text:
             `${request}\n\n` +
-            "Preview every user-facing message and modal with the discord-visualiser tools as you work. Render realistic content, check it in dark " +
-            "and light themes at narrow and wide widths, and keep refining until it is user friendly and visually appealing. When you're done, " +
-            "show me the final preview(s) and say briefly what you changed along the way.",
+            "Preview it with the discord-visualiser tools as you work and keep refining until it is user friendly and visually appealing. " +
+            "Check it in light and dark themes, then ask me if I want to see other themes. When you're done, show me the final preview(s).",
         },
       },
     ],
