@@ -123,4 +123,5 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 - **Modal inputs.** Discord autofocuses a first legacy (action row) text input with a blurple border; the renderer shows no focus. Discord also remembers typed values in a modal until it is submitted, so reopen a fixture after Escape only if you haven't typed into it, or reload.
 - **Galleries.** Single images are rounded to whole pixels by the layout script. Square grids narrow the gallery only from 6 items up. Discord's media proxy can crop images a pixel differently; don't chase that.
 - **Time format.** en-GB pads hours ("05:46") and en-US does not ("5:46 AM"); fixtures render with en-GB and UTC, with "now" fixed at 2026-12-17T12:00Z.
+- **Overflow menus, collapsibles, color pickers** (fixtures 24-26, modals/06) were measured in Ash. Open a menu by clicking its button and dump `document.querySelector('[role="menu"]')`'s layer; the renderer draws it opened only with the display-only `open: true`. Colour themes' `menu-bg` is in `PRESET_MODAL_TOKENS`.
 - **Colour theme gradients** span the Discord window; the renderer spans them over the image. That is intentional, not a bug.

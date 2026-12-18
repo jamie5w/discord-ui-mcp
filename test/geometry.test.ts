@@ -319,6 +319,46 @@ const CASES: Case[] = [
       [".select .tag", 0, [85, 237.5, 129.6, 32]],
     ],
   },
+  {
+    fixture: "24-overflow-menu",
+    grouped: false,
+    li: [1264, 183.3],
+    expect: [
+      [".button.overflow", 0, [208, 56, 32, 32]],
+      [".button.overflow .overflow-icon", 0, [216, 64, 16, 16]],
+      [".button.overflow", 1, [471.1, 113, 32, 32]],
+      [".v2-container", 0, [72, 96, 448.1, 83.3]],
+    ],
+  },
+  {
+    fixture: "25-collapsible",
+    grouped: true,
+    li: [1264, 530],
+    expect: [
+      [".v2-collapsible", 0, [72, 75, 600, 227]],
+      [".collapsible-item", 0, [89, 92, 566, 167]],
+      [".collapsible-label", 0, [89, 92, 540, 18]],
+      [".collapsible-chevron svg", 0, [637, 92, 18, 18]],
+      [".collapsible-item", 1, [89, 259, 566, 26]],
+      [".v2-collapsible", 1, [89, 357, 566, 152]],
+      [".collapsible-item", 2, [89, 357, 566, 110]],
+      [".collapsible-desc", 0, [89, 375, 540, 16]],
+      [".collapsible-chevron svg", 2, [637, 365, 18, 18]],
+      [".collapsible-item", 3, [89, 467, 566, 42]],
+    ],
+  },
+  {
+    fixture: "26-thumbnail-sizes",
+    grouped: true,
+    expect: [
+      [".v2", 0, [72, 4, 219, 415]],
+      [".v2-thumbnail", 0, [206, 45, 85, 85]],
+      [".v2-thumbnail", 1, [206, 138, 85, 85]],
+      [".v2-thumbnail", 2, [231, 231, 60, 60]],
+      [".v2-thumbnail", 3, [231, 299, 60, 60]],
+      [".v2-thumbnail", 4, [251, 367, 40, 40]],
+    ],
+  },
 ];
 
 const fontsMissing = !!(await loadFontCss()).warning;

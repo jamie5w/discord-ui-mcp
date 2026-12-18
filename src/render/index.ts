@@ -5,7 +5,7 @@ import { BASE_CSS, MODAL_CSS, themeCss } from "./styles.js";
 import { renderModalBox, MODAL_LAYOUT_SCRIPT, type ModalOptions } from "./modal.js";
 import { renderMessage } from "./message.js";
 import { GALLERY_LAYOUT_SCRIPT } from "./gallery.js";
-import { OVERFLOW_LAYOUT_SCRIPT } from "./components.js";
+import { OVERFLOW_LAYOUT_SCRIPT, SECTION_LAYOUT_SCRIPT } from "./components.js";
 import { screenshotHtml } from "./browser.js";
 import type { RenderContext } from "./markdown.js";
 import { esc } from "./util.js";
@@ -87,7 +87,7 @@ async function buildItems(messages: RenderMessageInput[], options: RenderOptions
   return { items: `<ol class="messages">${items.join("")}</ol>`, fontCss: fonts.css, warnings };
 }
 
-function page(fontCss: string, themeStyles: string, body: string, extraCss = "", layoutScript = GALLERY_LAYOUT_SCRIPT + OVERFLOW_LAYOUT_SCRIPT): string {
+function page(fontCss: string, themeStyles: string, body: string, extraCss = "", layoutScript = SECTION_LAYOUT_SCRIPT + GALLERY_LAYOUT_SCRIPT + OVERFLOW_LAYOUT_SCRIPT): string {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${fontCss}</style><style>${themeStyles}</style><style>${BASE_CSS}${extraCss}</style></head>
 <body>${body}
 <script>window.__layout = () => {${layoutScript}};</script></body></html>`;

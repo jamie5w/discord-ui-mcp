@@ -12,9 +12,14 @@ const CHEVRON =
   '<svg aria-hidden="true" role="img" width="18" height="18" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M5.3 9.3a1 1 0 0 1 1.4 0l5.3 5.29 5.3-5.3a1 1 0 1 1 1.4 1.42l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.42Z"></path></svg>';
 
 const DOTS_ICON =
-  '<svg class="overflow-icon" aria-hidden="true" role="img" width="20" height="20" fill="none" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M4 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10-2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"></path></svg>';
+  '<svg class="overflow-icon" aria-hidden="true" role="img" width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M4 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10-2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"></path></svg>';
 const ARROW_UP_RIGHT =
-  '<svg class="menu-link-icon" aria-hidden="true" role="img" width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4a1 1 0 0 0 0 2h10.59L4.3 18.3a1 1 0 1 0 1.4 1.4L18 7.42V18a1 1 0 1 0 2 0V5a1 1 0 0 0-1-1H6Z"></path></svg>';
+  '<svg aria-hidden="true" role="img" width="20" height="20" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5a1 1 0 0 0 0 2h7.59L5.29 17.3a1 1 0 1 0 1.42 1.4L17 8.42V16a1 1 0 1 0 2 0V6a1 1 0 0 0-1-1H8Z"></path></svg>';
+// Discord's collapsible and colour picker chevron (a larger path than the select chevron).
+const CHEVRON_WIDE =
+  '<svg aria-hidden="true" role="img" width="20" height="20" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M3.3 8.3a1 1 0 0 1 1.4 0l7.3 7.29 7.3-7.3a1 1 0 1 1 1.4 1.42l-8 8a1 1 0 0 1-1.4 0l-8-8a1 1 0 0 1 0-1.42Z"></path></svg>';
+const CLEAR_CIRCLE =
+  '<svg aria-hidden="true" role="img" width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 23a11 11 0 1 0 0-22 11 11 0 0 0 0 22Zm4.7-15.7a1 1 0 0 0-1.4 0L12 10.58l-3.3-3.3a1 1 0 0 0-1.4 1.42L10.58 12l-3.3 3.3a1 1 0 1 0 1.42 1.4L12 13.42l3.3 3.3a1 1 0 0 0 1.4-1.42L13.42 12l3.3-3.3a1 1 0 0 0 0-1.4Z" clip-rule="evenodd"></path></svg>';
 
 const STYLE_CLASS: Record<number, string> = {
   [ButtonStyle.Primary]: "primary",
@@ -135,9 +140,9 @@ export function renderSelect(s: Component, mentions: MentionContext, inModal = f
 function renderMenuItem(item: Component, mentions: MentionContext): string {
   const style = item.style ?? MenuActionItemStyle.Default;
   const emojiUrl = item.emoji ? partialEmojiUrl(item.emoji, mentions.emojis) : undefined;
-  const emoji = emojiUrl ? `<img class="menu-emoji" src="${esc(emojiUrl)}" alt="${esc(item.emoji?.name ?? "")}">` : "";
+  const emoji = emojiUrl ? `<div class="menu-icon left"><img src="${esc(emojiUrl)}" alt="${esc(item.emoji?.name ?? "")}"></div>` : "";
   const desc = item.description ? `<div class="menu-item-desc">${esc(String(item.description))}</div>` : "";
-  const link = style === MenuActionItemStyle.Link ? ARROW_UP_RIGHT : "";
+  const link = style === MenuActionItemStyle.Link ? `<div class="menu-icon right">${ARROW_UP_RIGHT}</div>` : "";
   const cls = ["menu-item", style === MenuActionItemStyle.Danger && "danger", item.disabled && "disabled"].filter(Boolean).join(" ");
   return `<div class="${cls}">${emoji}<div class="menu-item-text"><div class="menu-item-label">${esc(item.label ?? "")}</div>${desc}</div>${link}</div>`;
 }
@@ -154,7 +159,7 @@ export function renderOverflowMenu(c: Component, mentions: MentionContext): stri
       const label = g.label ? `<div class="menu-group-label">${esc(g.label)}</div>` : "";
       return `<div class="menu-group">${label}${(g.components ?? []).map((i) => renderMenuItem(i, mentions)).join("")}</div>`;
     });
-    popout = `<div class="overflow-popout">${groups.join('<div class="menu-separator"></div>')}</div>`;
+    popout = `<div class="overflow-popout"><div class="menu-scroller">${groups.join('<div class="menu-separator"></div>')}</div></div>`;
   }
   return `<div class="overflow-menu">${button}${popout}</div>`;
 }
@@ -187,7 +192,7 @@ function mediaUrl(url: string | undefined, ctx: RenderContext): string {
   return url;
 }
 
-function renderV2(c: Component, ctx: RenderContext): string {
+function renderV2(c: Component, ctx: RenderContext, inContainer = false): string {
   switch (c.type) {
     case ComponentType.TextDisplay:
       return `<div class="markup v2-text">${renderMarkdown(c.content ?? "", ctx)}</div>`;
@@ -204,7 +209,7 @@ function renderV2(c: Component, ctx: RenderContext): string {
         accessory = `<div class="v2-accessory">${renderThumbnail(acc, ctx)}</div>`;
       }
       const texts = (c.components ?? []).map((t) => renderV2(t, ctx)).join("");
-      return `<div class="v2-section"><div class="v2-section-body">${accessory}<div class="v2-text-children">${texts}</div><div class="sizer" style="width:300px"></div></div></div>`;
+      return `<div class="v2-section"><div class="v2-section-body">${accessory}<div class="v2-text-children">${texts}</div><div class="sizer section-sizer"></div></div></div>`;
     }
     case ComponentType.Thumbnail:
       return renderThumbnail(c, ctx);
@@ -226,10 +231,10 @@ function renderV2(c: Component, ctx: RenderContext): string {
       return renderFileCard(typeof c.name === "string" ? c.name : name, size);
     }
     case ComponentType.Collapsible:
-      return renderCollapsible(c, ctx);
+      return renderCollapsible(c, ctx, inContainer);
     case ComponentType.Container: {
       const accent = cssColor(c.accent_color ?? undefined);
-      const children = (c.components ?? []).map((k) => renderV2(k, ctx)).join("");
+      const children = (c.components ?? []).map((k) => renderV2(k, ctx, true)).join("");
       return `<div class="v2-container${accent ? " accent" : ""}${c.spoiler ? " spoiler" : ""}"${accent ? ` style="--accent:${accent}"` : ""}>${children}</div>`;
     }
     default:
@@ -255,36 +260,55 @@ function renderThumbnail(c: Component, ctx: RenderContext): string {
 }
 
 /**
- * A Collapsible (type 24): a bordered box of items, each a header (label, optional description and
- * a chevron) and, when `expanded`, its components. Items are collapsed by default, as in Discord.
+ * A Collapsible (type 24): items with a label, optional description and chevron, showing their
+ * components when `expanded`. At the top level it is a bordered box; in a container it has none.
  */
-function renderCollapsible(c: Component, ctx: RenderContext): string {
+function renderCollapsible(c: Component, ctx: RenderContext, inContainer: boolean): string {
   const items = (c.items ?? []).map((item) => {
     const expanded = item.expanded === true;
     const desc = item.description ? `<div class="collapsible-desc">${esc(item.description)}</div>` : "";
     const body = expanded ? `<div class="collapsible-body">${(item.components ?? []).map((k) => renderV2(k, ctx)).join("")}</div>` : "";
     return (
       `<div class="collapsible-item${expanded ? " expanded" : ""}"><div class="collapsible-header"><div class="collapsible-text">` +
-      `<div class="collapsible-label">${esc(item.label ?? "")}</div>${desc}</div><div class="collapsible-chevron">${CHEVRON}</div></div>${body}</div>`
+      `<div class="collapsible-label">${esc(item.label ?? "")}</div>${desc}</div><div class="collapsible-chevron">${CHEVRON_WIDE}</div></div>${body}</div>`
     );
   });
-  return `<div class="v2-collapsible">${items.join("")}<div class="sizer" style="width:600px"></div></div>`;
+  return `<div class="v2-collapsible ${inContainer ? "in-container" : "standalone"}">${items.join("")}<div class="sizer" style="width:600px"></div></div>`;
 }
 
-/** The picker field of a Color Picker (type 28) in a modal Label: a swatch and the hex value. */
+/** The field of a Color Picker (type 28) in a modal Label: a swatch and the hex value. */
 export function renderColorPicker(c: Component): string {
   const value = typeof c.default === "number" && c.default >= 0 && c.default <= 0xffffff ? c.default : undefined;
-  if (value === undefined) {
-    // Discord's wording for an empty picker has not been measured yet.
-    return `<div class="select color-picker"><div class="value"><span class="color-swatch empty"></span><span class="placeholder">Select a color</span></div><div class="icons">${CHEVRON}</div></div>`;
-  }
-  const hex = "#" + value.toString(16).padStart(6, "0").toUpperCase();
-  const clear = c.required === false ? CLEAR_ICON.replace("<svg ", '<svg class="clear" ') : "";
-  return (
-    `<div class="select color-picker"><div class="value"><span class="color-swatch" style="background:${hex}"></span>` +
-    `<span class="color-hex">${hex}</span></div><div class="icons">${clear}${CHEVRON}</div></div>`
-  );
+  const hex = value === undefined ? "" : "#" + value.toString(16).padStart(6, "0").toUpperCase();
+  const trigger =
+    value === undefined
+      ? '<span class="m-swatch empty"></span><div class="m-color-value placeholder">Choose a color</div>'
+      : `<span class="m-swatch" style="background:${hex}"></span><div class="m-color-value">${hex}</div>`;
+  const clear = value !== undefined && c.required === false ? `<div class="m-color-clear">${CLEAR_CIRCLE}</div>` : "";
+  return `<div class="m-color"><div class="m-color-trigger">${trigger}</div>${clear}<div class="m-color-chevron">${CHEVRON_WIDE}</div></div>`;
 }
+
+/**
+ * In-page script: sizes each section as Discord does, to its text's max-content width plus the
+ * accessory and its 12px gap, rounded up (measured with 26-thumbnail-sizes).
+ */
+export const SECTION_LAYOUT_SCRIPT = `
+for (const b of document.querySelectorAll('.v2-section-body')) {
+  const t = b.querySelector('.v2-text-children');
+  const acc = b.querySelector('.v2-accessory');
+  const sizer = b.querySelector('.section-sizer');
+  if (!t || !sizer) continue;
+  t.style.width = 'max-content';
+  const w = t.getBoundingClientRect().width;
+  t.style.width = '';
+  sizer.style.width = Math.ceil(w + (acc ? acc.getBoundingClientRect().width + 12 : 0)) + 'px';
+  // Discord keeps 4px under an accessory that the text runs past.
+  if (acc && t.getBoundingClientRect().height > acc.getBoundingClientRect().height) acc.style.marginBottom = '4px';
+}
+// Discord gives an expanded collapsible item's panel a whole-pixel height and clips the rest.
+for (const p of document.querySelectorAll('.collapsible-body')) {
+  p.style.height = Math.round(p.getBoundingClientRect().height) + 'px';
+}`;
 
 /**
  * In-page script for opened Overflow Menus: moves each menu into its chat panel (so containers
@@ -301,7 +325,7 @@ for (const p of document.querySelectorAll('.overflow-popout')) {
   const c = chat.getBoundingClientRect();
   const b = button.getBoundingClientRect();
   const w = p.getBoundingClientRect().width;
-  p.style.left = Math.max(0, Math.min(b.left - c.left, c.width - w - 8)) + 'px';
+  p.style.left = Math.max(0, Math.min(Math.ceil(b.left - c.left), c.width - w - 8)) + 'px';
   p.style.top = (b.bottom - c.top + 8) + 'px';
   const overhang = p.getBoundingClientRect().bottom + 16 - c.bottom;
   if (overhang > 0) chat.style.paddingBottom = (parseFloat(getComputedStyle(chat).paddingBottom) + overhang) + 'px';

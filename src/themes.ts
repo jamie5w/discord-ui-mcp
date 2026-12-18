@@ -67,6 +67,7 @@ export const TOKEN_DESCRIPTIONS = {
   "command-fg": "Command name chip text",
   "select-chip-bg": "Chosen-value tags and pills in multi-select menus",
   "modal-bg": "Modal background",
+  "menu-bg": "Overflow menu (popout) background",
   "modal-scrim": "Dimmed layer behind a modal",
   "modal-close": "Modal close (X) icon",
   "warning-border": "Border of the modal's submission warning",
@@ -141,6 +142,7 @@ const TABLE: Record<ThemeToken, [string, string, string, string]> = {
   "select-chip-bg": ["#36373e", "#202024", "#000000", "#fbfbfb"],
   // Modals (measured with the test fixtures in test/fixtures/modals).
   "modal-bg": ["#393a41", "#242429", "#0a0a0c", "#ffffff"],
+  "menu-bg": ["#3c3d45", "#28282d", "#121214", "#ffffff"],
   "modal-scrim": ["#000000b8", "#000000b8", "#000000b8", "#00000085"],
   "modal-close": ["#c5c6ca", "#abacb2", "#96979e", "#595a63"],
   "warning-border": ["#f8a30052", "#f8a30052", "#f8a300b8", "#f8a3005c"],

@@ -105,7 +105,7 @@ These need the `IS_COMPONENTS_V2` flag (`32768`).
 
 - **Overflow menu (25):** `groups`, 1 to 8 groups of Menu Action Items (26), at most 8 items in all. A group can have a `label`. An item has `label`, `style` (`1` default, `2` danger, `3` link with `url`), `custom_id` (not on links), and optional `description`, `emoji` and `disabled`. It goes in an action row (up to 5 buttons and overflow menus combined) or in a section's `accessory`. It renders as a square button; add `"open": true` to the overflow menu to draw its menu opened under the button. `open` isn't part of Discord's API, so `validate` warns about it; remove it before sending.
 - **Collapsible (24):** `items`, 1 to 10 items, each with `label`, optional `description`, `expanded` (default `false`) and the `components` shown when it is expanded: action rows, sections, text displays, media galleries, files and separators. A collapsible goes at the top level or in a container, never in another collapsible.
-- **Thumbnail `size`:** `0` large responsive (the default), `1` large, `2` medium responsive, `3` medium, `4` small: 85, 60 and 40 px. The responsive sizes drop a step (to 60 and 40 px) when the chat is 500 px wide or less.
+- **Thumbnail `size`:** `0` large responsive (the default), `1` large, `2` medium responsive, `3` medium, `4` small: 85, 60 and 40 px. The responsive sizes drop a step (to 60 and 40 px) when a message is 576 px wide or less, as in Discord.
 
 ```json
 {

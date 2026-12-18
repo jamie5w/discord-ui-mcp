@@ -1,14 +1,17 @@
 /**
  * Rendering of the components Discord added in December 2026: overflow menus, collapsibles,
- * color pickers and thumbnail sizes.
+ * color pickers and thumbnail sizes. Their closed layout is in geometry.test.ts and
+ * modal-geometry.test.ts; this file covers what those can't: responsive thumbnail sizes, opened
+ * overflow menus and the HTML of each state.
  *
- * These check structure and the sizes Discord documents, not layout measured from the client:
- * the thumbnail sizes (85, 60 and 40px) come from the screenshots in Discord's developer docs.
- * Measure the fixtures (24-26, modals/06) in Discord and add geometry cases to replace them.
+ * Measured in the Discord web client (Ash, December 2026): thumbnails 85, 60 and 40px, with the
+ * responsive sizes a step smaller once a message is 576px wide or less (580px: full size), and
+ * the opened menus' rects below, relative to the message <li>.
  */
 import { describe, it, expect, afterAll } from "vitest";
 import { buildHtml, buildModalHtml } from "../src/render/index.js";
 import { getBrowser, closeBrowser } from "../src/render/browser.js";
+import { loadFontCss } from "../src/fonts.js";
 import { loadFixture, loadModalFixture } from "./load-fixture.js";
 import type { RenderMessageInput } from "../src/types.js";
 
@@ -46,8 +49,10 @@ describe("thumbnail sizes", () => {
     const wide = await measure([input], 800, [".v2-thumbnail img"], context);
     expect(wide[".v2-thumbnail img"].map((r) => r.w)).toEqual([85, 85, 60, 60, 40]);
     expect(wide[".v2-thumbnail img"].map((r) => r.h)).toEqual([85, 85, 60, 60, 40]);
-    const narrow = await measure([input], 420, [".v2-thumbnail img"], context);
+    const narrow = await measure([input], 576, [".v2-thumbnail img"], context);
     expect(narrow[".v2-thumbnail img"].map((r) => r.w)).toEqual([60, 85, 40, 60, 40]);
+    const justWide = await measure([input], 580, [".v2-thumbnail img"], context);
+    expect(justWide[".v2-thumbnail img"].map((r) => r.w)).toEqual([85, 85, 60, 60, 40]);
   });
 });
 
@@ -82,10 +87,10 @@ describe("overflow menus", () => {
 
     const row = structuredClone(input);
     row.message.components![1].components![2].open = true;
-    const r2 = await measure([row], 800, [".overflow-popout", ".menu-separator", ".menu-group-label", ".menu-link-icon"], context);
+    const r2 = await measure([row], 800, [".overflow-popout", ".menu-separator", ".menu-group-label", ".menu-icon.right"], context);
     expect(r2[".menu-separator"]).toHaveLength(1);
     expect(r2[".menu-group-label"]).toHaveLength(1);
-    expect(r2[".menu-link-icon"]).toHaveLength(1);
+    expect(r2[".menu-icon.right"]).toHaveLength(1);
   });
 });
 
@@ -111,15 +116,62 @@ describe("color pickers", () => {
   it("shows the swatch and hex value, a clear button on optional pickers, and a placeholder when unset", { timeout: 60000 }, async () => {
     const { modal, options, context } = await loadModalFixture("06-color-picker");
     const res = await buildModalHtml(modal, { ...options, context });
-    const pickers = res.html.split('class="select color-picker"').slice(1);
+    const pickers = res.html.split('class="m-color"').slice(1);
     expect(pickers).toHaveLength(3);
-    expect(pickers[0]).toContain("background:#5865F2");
-    expect(pickers[0]).toContain('class="color-hex">#5865F2');
-    expect(pickers[0]).not.toContain('class="clear"');
-    expect(pickers[1]).toContain("color-swatch empty");
-    expect(pickers[2]).toContain('class="color-hex">#D19245');
-    expect(pickers[2]).toContain('class="clear"');
+    expect(pickers[0]).toContain('class="m-swatch" style="background:#5865F2"');
+    expect(pickers[0]).toContain('class="m-color-value">#5865F2');
+    expect(pickers[0]).not.toContain("m-color-clear");
+    expect(pickers[1]).toContain("m-swatch empty");
+    expect(pickers[1]).toContain('class="m-color-value placeholder">Choose a color');
+    expect(pickers[2]).toContain('class="m-color-value">#D19245');
+    expect(pickers[2]).toContain("m-color-clear");
     // Required pickers get the asterisk, optional ones don't.
     expect(res.html.match(/class="m-required"/g)).toHaveLength(1);
+  });
+});
+
+const fontsMissing = !!(await loadFontCss()).warning;
+
+describe.skipIf(fontsMissing)("opened overflow menus match the Discord client", () => {
+  const li = async (open: (input: RenderMessageInput) => void, selectors: string[]) => {
+    const { input, context } = await loadFixture("24-overflow-menu");
+    const msg = structuredClone(input);
+    open(msg);
+    const { html } = await buildHtml([{ ...msg, grouped: false }], { theme: "ash", width: 1264, locale: "en-GB", time_zone: "UTC", now: "2026-12-17T12:00:00Z", context });
+    const browser = await getBrowser();
+    const page = await browser.newPage({ viewport: { width: 1264, height: 800 } });
+    try {
+      await page.setContent(html, { waitUntil: "load" });
+      await page.evaluate("document.fonts.ready");
+      await page.evaluate("window.__layout && window.__layout()");
+      return (await page.evaluate(`(() => {
+        const li = document.querySelector(".messages > li").getBoundingClientRect();
+        return ${JSON.stringify(selectors)}.map((s) => [...document.querySelectorAll(s)].map((el) => {
+          const r = el.getBoundingClientRect();
+          return [r.x - li.x, r.y - li.y, r.width, r.height].map((n) => Math.round(n * 10) / 10);
+        }));
+      })()`)) as number[][][];
+    } finally {
+      await page.close();
+    }
+  };
+  const close = (got: number[], want: number[]) => expect(Math.max(...got.map((v, i) => Math.abs(v - want[i]))), `got ${got} want ${want}`).toBeLessThanOrEqual(0.55);
+
+  it("the action row menu: group label, items, separator and link", { timeout: 60000 }, async () => {
+    const [[pop], items, [label], [sep]] = await li((m) => void (m.message.components![1].components![2].open = true), [".overflow-popout", ".menu-item", ".menu-group-label", ".menu-separator"]);
+    close(pop, [208, 96, 145.9, 175]);
+    close(label, [217, 105, 127.9, 36]);
+    close(items[0], [217, 141, 127.9, 34]);
+    close(items[1], [217, 175, 127.9, 34]);
+    close(sep, [217, 217, 127.9, 1]);
+    close(items[2], [217, 226, 127.9, 36]);
+  });
+
+  it("the section accessory menu: emoji, description and disabled items", { timeout: 60000 }, async () => {
+    const [[pop], items] = await li((m) => void (m.message.components![2].components![0].accessory!.open = true), [".overflow-popout", ".menu-item"]);
+    close(pop, [472, 153, 144, 140]);
+    close(items[0], [481, 162, 126, 36]);
+    close(items[1], [481, 198, 126, 52]);
+    close(items[2], [481, 250, 126, 34]);
   });
 });
