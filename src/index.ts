@@ -65,10 +65,10 @@ const authorSchema = z
     name: z.string().describe("Display name."),
     avatar_url: z.string().optional().describe("Avatar image URL. Defaults to a Discord default avatar."),
     id: z.string().optional().describe("User ID (picks the default avatar)."),
-    bot: z.boolean().optional().describe("Show the APP tag. Default true; set false for a user."),
+    bot: z.boolean().optional().describe("Show the APP tag next to the name. Default true, even when you set name; set false for a regular user."),
     color: z.union([z.string(), z.number()]).optional().describe("Name colour, e.g. a role colour."),
   })
-  .describe("Who sent the message. Default: an app called 'Bot'.");
+  .describe("Who sent the message. Default: an app called 'Bot'. Any author is shown as an app (APP tag) unless bot is false.");
 
 const userSchema = z.object({
   name: z.string().describe("Display name."),
