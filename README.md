@@ -5,9 +5,7 @@
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 
-An MCP server that shows your coding agent what a Discord message will actually look like, before your bot sends it.
-
-If it saves you a few round trips to your test server, please [give it a star](https://github.com/deluxejamie/discord-visualiser-mcp). It helps other Discord developers find it.
+Trying to build an application on Discord using Generative AI tools but find that they're actually quite bad at getting UI right? This MCP server gives LLMs the gift of sight, allowing them to see what Discord messages will look like *before* your bot sends it.
 
 > [!NOTE]
 > This project is not affiliated with, endorsed by, or sponsored by Discord Inc. "Discord" is a trademark of Discord Inc. It is an independent MCP tool built to make developing for Discord much less painful.
@@ -18,23 +16,19 @@ Building anything visual for a Discord bot means a slow loop: change the embed o
 
 Coding agents have it worse. They write message payloads all day but can't see Discord, so they guess at how a container, a media gallery or a section accessory will lay out, and you find out when it ships.
 
-This server closes that loop. Give it the same payload you would send to Discord's API and it returns a PNG of the message as the Discord client draws it, plus a list of anything Discord would reject (too many components, a label over the limit, a missing `custom_id`). Your agent can render, look, fix and render again without touching a real channel.
+The renderer is close enough to Discord's UI to trust it for layout decisions. The renderer runs in Chromium, the same engine as the Discord desktop and web clients, with Discord's own fonts. Every size, gap and colour was measured from the live Discord client rather than eyeballed, and the test suite checks element positions against those measurements to within half a pixel.
 
-## How close is it to Discord?
-
-Close enough to trust for layout decisions. The renderer runs in Chromium, the same engine as the Discord desktop and web clients, with Discord's own fonts. Every size, gap and colour was measured from the live Discord client rather than eyeballed, and the test suite checks element positions against those measurements to within half a pixel.
-
-It covers regular messages and markdown, embeds, legacy buttons and selects, Components V2 (containers, sections, media galleries, separators, files), slash command replies, ephemeral messages, modals, mentions, reactions and attachments. It renders all four base themes (Dark, Ash, Onyx, Light), every Nitro colour theme, and custom themes. See [what isn't rendered yet](#limitations).
+It covers regular messages and markdown, embeds, legacy buttons and selects, Components V2 (containers, sections, media galleries, separators, files), slash command replies, ephemeral messages, modals, mentions, reactions and attachments. It renders all four base themes (Dark, Ash, Onyx, Light), every Nitro colour theme, and custom themes. See [limitations](#limitations).
 
 ## Quick start
 
-Setup takes about five minutes. You only do it once.
+You just need to follow these steps once to allow your LLM of choice to use the visualiser MCP.
 
 ### What you need
 
 | | Required? | Notes |
 |---|---|---|
-| [Node.js](https://nodejs.org) 20 or newer | **Required** | Pick the LTS download. Check with `node -v` in a terminal. |
+| [Node.js](https://nodejs.org) 20 or newer | **Required** |  |
 | Google Chrome or Microsoft Edge | **Required** | Most computers already have one, and the server finds it automatically. Windows always has Edge. |
 | An MCP client | **Required** | For example Claude Code, Claude Desktop, Cursor or VS Code. |
 | [Git](https://git-scm.com) | Optional | Only for downloading with `git clone`. You can use **Code › Download ZIP** on GitHub instead. |
@@ -49,8 +43,7 @@ cd discord-visualiser-mcp
 npm install
 npm run build
 ```
-
-If you downloaded the ZIP instead, extract it, open a terminal in the extracted folder, and run the last two commands.
+Alternatively, if you dont have git, you can download the ZIP from github, extract it, then open a terminal in the extracted folder and run the last two commands.
 
 ### 2. Get Discord's fonts (recommended)
 
@@ -70,7 +63,7 @@ You need the full path to `dist/index.js` inside the folder you downloaded, for 
 claude mcp add discord-visualiser -- node /full/path/to/discord-visualiser-mcp/dist/index.js
 ```
 
-**Claude Desktop, Cursor and most other clients:** add this to the client's MCP settings file, with your path. (VS Code uses the same entry but under `"servers"` instead of `"mcpServers"`.) On Windows, write each `\` in the path as `\\`.
+**Claude Desktop, Codex and most other clients:** add this to the client's MCP settings file, with your path.
 
 ```json
 {
@@ -85,12 +78,10 @@ claude mcp add discord-visualiser -- node /full/path/to/discord-visualiser-mcp/d
 
 Restart the client, then ask it something like "build a Components V2 welcome message for my bot and show me how it looks in light and dark theme."
 
-It works? Please take a second to [star the repo](https://github.com/deluxejamie/discord-visualiser-mcp) so other Discord developers can find it.
+**Please take a second to [star the repo](https://github.com/deluxejamie/discord-visualiser-mcp) so other Discord developers can find it.**
 
 ### Optional settings
-
 - **No Chrome or Edge?** Run `npx playwright install chromium` and the server will use that instead.
-- **Use a specific browser:** set the environment variable `DISCORD_VISUALISER_CHROME` to the browser's executable.
 
 ## Tools
 
@@ -146,8 +137,6 @@ Not rendered yet, or approximated without being measured against Discord:
 Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/deluxejamie/discord-visualiser-mcp/issues) with the payload and a screenshot.
 
 ## Support the project
-
-This is a free, independent project. The easiest way to support it is to **star the repo** on GitHub: stars help other bot developers find it, and they tell me it's worth keeping up to date with Discord's changes. Sharing it with your bot dev friends or server helps too.
 
 [![Star history](https://api.star-history.com/svg?repos=deluxejamie/discord-visualiser-mcp&type=Date)](https://star-history.com/#deluxejamie/discord-visualiser-mcp&Date)
 
