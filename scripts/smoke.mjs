@@ -9,7 +9,7 @@ await client.connect(new StdioClientTransport({ command: "node", args: [repo + "
 const tools = await client.listTools();
 console.log("tools:", tools.tools.map(t => t.name).join(", "));
 const instructions = client.getInstructions() ?? "";
-if (!instructions.includes("WHEN TO USE IT")) throw new Error("server instructions missing");
+if (!instructions.includes("final preview")) throw new Error("server instructions missing");
 console.log(`instructions: ${instructions.length} chars`);
 const prompts = await client.listPrompts();
 console.log("prompts:", prompts.prompts.map(p => p.name).join(", "));
