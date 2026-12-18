@@ -17,8 +17,8 @@ Pull requests that change layout or colours without measurements from Discord wi
 ## Development setup
 
 ```sh
-git clone https://github.com/jamie5w/discord-visualiser-mcp.git
-cd discord-visualiser-mcp
+git clone https://github.com/jamie5w/discord-ui-mcp.git
+cd discord-ui-mcp
 npm install
 npm run fetch-fonts
 npm run build

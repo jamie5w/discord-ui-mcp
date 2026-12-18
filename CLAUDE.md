@@ -1,4 +1,4 @@
-# discord-visualiser-mcp: notes for AI agents
+# discord-ui-mcp: notes for AI agents
 
 A stdio MCP server that renders Discord messages (markdown, embeds, components, Components V2, interactions) to PNGs that match the Discord client. The renderer is HTML and CSS screenshotted in Chromium with Discord's own fonts.
 

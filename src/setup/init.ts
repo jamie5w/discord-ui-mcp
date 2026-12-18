@@ -7,7 +7,7 @@ import { CLIENTS, detectLaunchMode, genericSnippet, serverCommand, type Client, 
 import { fetchFonts, fontsInstalled } from "./fetch-fonts.js";
 import { openFile, renderTestImage } from "./verify.js";
 
-const REPO = "https://github.com/jamie5w/discord-visualiser-mcp";
+const REPO = "https://github.com/jamie5w/discord-ui-mcp";
 
 export interface InitOptions {
   /** Accept the defaults without asking: fetch fonts, set up every AI application found. */
@@ -33,7 +33,7 @@ function nodeTooOld(): boolean {
 
 export async function runInit(opts: InitOptions = {}): Promise<void> {
   const ask = !opts.yes;
-  p.intro(`discord-visualiser-mcp ${VERSION} setup`);
+  p.intro(`discord-ui-mcp ${VERSION} setup`);
 
   if (nodeTooOld()) {
     p.cancel(`Node.js ${process.versions.node} is too old. Install Node.js 20 or newer from https://nodejs.org and run this again.`);
@@ -92,17 +92,17 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
         s.stop(`${result.faces} font faces ready in ${result.dir}`);
       } catch (err) {
         s.error(`Couldn't fetch the fonts: ${(err as Error).message}`);
-        p.log.info("Everything else still works. Try again later with `npx discord-visualiser-mcp fetch-fonts`.");
+        p.log.info("Everything else still works. Try again later with `npx discord-ui-mcp fetch-fonts`.");
       }
     } else {
-      p.log.info("Skipped. Run `npx discord-visualiser-mcp fetch-fonts` any time to add them.");
+      p.log.info("Skipped. Run `npx discord-ui-mcp fetch-fonts` any time to add them.");
     }
   }
 
   // 3. AI applications
   p.log.step(
     "AI applications\n" +
-      "Why: so you don't have to edit any settings by hand. This adds the visualiser directly to the\n" +
+      "Why: so you don't have to edit any settings by hand. This adds discord-ui-mcp directly to the\n" +
       "AI applications you already use, so they can preview Discord messages while they build them.\n" +
       "Only its own entry is added to each application's settings, and a .bak copy of the file is kept.",
   );
@@ -122,7 +122,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   } else if (found.length) {
     const ids = exitIfCancelled(
       await p.multiselect({
-        message: "Add discord-visualiser to which AI applications?",
+        message: "Add discord-ui to which AI applications?",
         options: CLIENTS.map((c) => {
           const st = statuses.get(c)!;
           return {
@@ -156,7 +156,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
     p.note(genericSnippet(server), "Add this to your AI application's MCP settings");
   }
   if (mode === "local") {
-    p.log.info(`Your AI applications will start the visualiser from this folder (${server.args[0]}), so keep it where it is.`);
+    p.log.info(`Your AI applications will start discord-ui-mcp from this folder (${server.args[0]}), so keep it where it is.`);
   }
 
   // 4. Verify
@@ -178,7 +178,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
   p.note(
     `${restart} something like:\n"Add a /profile command that shows the user's stats."\n` +
       "It previews the reply as it builds it.\n\n" +
-      `Check your setup any time with: npx discord-visualiser-mcp doctor`,
+      `Check your setup any time with: npx discord-ui-mcp doctor`,
     "Next steps",
   );
   p.outro(`If it helps, please star the repo so other Discord developers can find it: ${REPO}`);
@@ -186,7 +186,7 @@ export async function runInit(opts: InitOptions = {}): Promise<void> {
 
 /** Reports what's installed and set up, without changing anything. Returns false if something essential is missing. */
 export async function runDoctor(): Promise<boolean> {
-  p.intro(`discord-visualiser-mcp ${VERSION} doctor`);
+  p.intro(`discord-ui-mcp ${VERSION} doctor`);
   let healthy = true;
 
   if (nodeTooOld()) {
@@ -205,13 +205,13 @@ export async function runDoctor(): Promise<boolean> {
 
   const dir = fontDir();
   if (await fontsInstalled(dir)) p.log.success(`Discord's fonts: ${dir}`);
-  else p.log.warn(`Discord's fonts are missing from ${dir}. Run \`npx discord-visualiser-mcp fetch-fonts\`.`);
+  else p.log.warn(`Discord's fonts are missing from ${dir}. Run \`npx discord-ui-mcp fetch-fonts\`.`);
 
   for (const client of CLIENTS) {
     const st = await client.status();
     if (!st.found) p.log.message(`${client.name}: not found`);
     else if (st.configured) p.log.success(`${client.name}: set up (${st.where})`);
-    else p.log.warn(`${client.name}: found but not set up. Run \`npx discord-visualiser-mcp init\`.`);
+    else p.log.warn(`${client.name}: found but not set up. Run \`npx discord-ui-mcp init\`.`);
   }
 
   p.outro(healthy ? "Ready." : "Something essential is missing; see above.");

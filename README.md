@@ -1,6 +1,6 @@
-# discord-visualiser-mcp
+# discord-ui-mcp
 
-[![GitHub stars](https://img.shields.io/github/stars/jamie5w/discord-visualiser-mcp?style=flat&logo=github)](https://github.com/jamie5w/discord-visualiser-mcp/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/jamie5w/discord-ui-mcp?style=flat&logo=github)](https://github.com/jamie5w/discord-ui-mcp/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![MCP server](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
@@ -15,10 +15,10 @@ AI tools are bad at Discord UI because they can't see it. This MCP server lets t
 You need [Node.js](https://nodejs.org) 20 or newer. Open a terminal (PowerShell on Windows) and run:
 
 ```sh
-npx discord-visualiser-mcp init
+npx discord-ui-mcp init
 ```
 
-The setup adds the visualiser directly into the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. It also:
+The setup adds discord-ui-mcp directly into the AI applications you already use (Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Codex), so there's nothing to configure by hand. It also:
 
 - **Checks for a browser.** Discord's desktop app is itself a Chromium browser, so drawing each message in Chrome or Edge is the only way to get Discord's exact layout and text wrapping. It runs hidden in the background. Windows always has Edge; if you have neither, the setup offers to download Chromium (about 100 MB).
 - **Downloads Discord's font.** Other fonts wrap text differently. Discord's gg sans can't be bundled, so the setup downloads your own copy.
@@ -28,21 +28,21 @@ Restart your AI application and ask for Discord messages as usual. It previews t
 
 It covers markdown, embeds, buttons and selects, Components V2, slash command replies, ephemeral messages, modals, mentions, reactions and attachments, in every Discord theme. Sizes and colours are measured from the live Discord client. See [limitations](#limitations).
 
-**Please take a second to [star the repo](https://github.com/jamie5w/discord-visualiser-mcp) so other Discord developers can find it.**
+**Please take a second to [star the repo](https://github.com/jamie5w/discord-ui-mcp) so other Discord developers can find it.**
 
-Run `npx discord-visualiser-mcp doctor` any time to check your setup, or `npx discord-visualiser-mcp --help` for the other commands.
+Run `npx discord-ui-mcp doctor` any time to check your setup, or `npx discord-ui-mcp --help` for the other commands.
 
 <details>
 <summary>Set it up by hand instead</summary>
 
-For Claude Code, run `claude mcp add -s user discord-visualiser -- npx -y discord-visualiser-mcp serve`. For other AI applications, add this to their MCP settings (VS Code uses `"servers"` instead of `"mcpServers"`):
+For Claude Code, run `claude mcp add -s user discord-ui -- npx -y discord-ui-mcp serve`. For other AI applications, add this to their MCP settings (VS Code uses `"servers"` instead of `"mcpServers"`):
 
 ```json
 {
   "mcpServers": {
-    "discord-visualiser": {
+    "discord-ui": {
       "command": "npx",
-      "args": ["-y", "discord-visualiser-mcp", "serve"]
+      "args": ["-y", "discord-ui-mcp", "serve"]
     }
   }
 }
@@ -61,7 +61,7 @@ The server tells your AI application how to use it as soon as it connects. Whene
 3. Checks it in light and dark themes, then asks if you want to see the Nitro colour themes or others.
 4. Shows you the final preview of each message or modal when it's done. Every render is saved as a PNG (in your temp folder unless the AI picks a path), so there's always a file to open.
 
-To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, `/mcp__discord-visualiser__design_discord_ui`).
+To ask for this explicitly, use the `design_discord_ui` prompt (in Claude Code, `/mcp__discord-ui__design_discord_ui`).
 
 ## Tools
 
@@ -111,11 +111,11 @@ Not rendered yet, or approximated without being measured against Discord:
 - Images served through Discord's media proxy can crop a pixel or two differently in galleries.
 - UI strings such as "Yesterday at" and "Only you can see this" are always English. Dates and times do follow the locale.
 
-Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/jamie5w/discord-visualiser-mcp/issues) with the payload and a screenshot.
+Discord changes its client regularly, so small drifts will happen between recalibrations. If a render doesn't match what you see in Discord, please [open an issue](https://github.com/jamie5w/discord-ui-mcp/issues) with the payload and a screenshot.
 
 ## Support the project
 
-[![Star history](https://api.star-history.com/svg?repos=jamie5w/discord-visualiser-mcp&type=Date)](https://star-history.com/#jamie5w/discord-visualiser-mcp&Date)
+[![Star history](https://api.star-history.com/svg?repos=jamie5w/discord-ui-mcp&type=Date)](https://star-history.com/#jamie5w/discord-ui-mcp&Date)
 
 ## Contributing
 

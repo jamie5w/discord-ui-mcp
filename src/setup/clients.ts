@@ -7,7 +7,10 @@ import { PACKAGE_NAME, PACKAGE_ROOT } from "../version.js";
 import { jsonHasServer, tomlHasServer, upsertJsonServer, upsertTomlServer, type ServerCommand } from "./config-files.js";
 
 /** The name the server is registered under in every client. */
-export const SERVER_NAME = "discord-visualiser";
+export const SERVER_NAME = "discord-ui";
+
+/** Names the server was registered under before the project was renamed; setup replaces them. */
+const LEGACY_NAMES = ["discord-visualiser"];
 
 const isWin = process.platform === "win32";
 const isMac = process.platform === "darwin";
@@ -15,7 +18,7 @@ const isMac = process.platform === "darwin";
 /**
  * How clients should start the server.
  *
- * - "npx": run from the npx cache (`npx -y discord-visualiser-mcp serve`). Used
+ * - "npx": run from the npx cache (`npx -y discord-ui-mcp serve`). Used
  *   when the installer itself was started with npx, whose cache folder is
  *   temporary. Picks up new versions without reinstalling.
  * - "local": `node <this package>/dist/cli.js serve`. Used from a git clone or a
@@ -37,7 +40,7 @@ export function serverCommand(mode: LaunchMode): ServerCommand {
 export interface ClientStatus {
   /** Whether the client seems to be installed. */
   found: boolean;
-  /** Whether discord-visualiser is already set up in it. */
+  /** Whether discord-ui is already set up in it. */
   configured: boolean;
   /** Config file or command used, for display. */
   where: string;
@@ -112,7 +115,7 @@ function jsonClient(
     async configure(server) {
       const path = (await locate()) ?? fallbackPath;
       const previous = await readText(path);
-      const next = upsertJsonServer(previous, key, SERVER_NAME, entry(server));
+      const next = upsertJsonServer(previous, key, SERVER_NAME, entry(server), LEGACY_NAMES);
       return writeWithBackup(path, previous, next);
     },
     manual(server) {
@@ -142,8 +145,8 @@ const claudeCode: Client = {
     return { found, configured: found && run("claude", ["mcp", "get", SERVER_NAME]).ok, where: "claude mcp (user scope)" };
   },
   async configure(server) {
-    // Replace an earlier user-scope entry; failing because there is none is fine.
-    run("claude", ["mcp", "remove", SERVER_NAME, "-s", "user"]);
+    // Replace earlier user-scope entries, including the name from before the rename; failing because there is none is fine.
+    for (const name of [SERVER_NAME, ...LEGACY_NAMES]) run("claude", ["mcp", "remove", name, "-s", "user"]);
     const r = run("claude", ["mcp", "add", "-s", "user", SERVER_NAME, "--", server.command, ...server.args]);
     if (!r.ok) throw new Error(r.output || "claude mcp add failed");
     return "added with `claude mcp add` (user scope, all projects)";
@@ -209,7 +212,7 @@ const codex: Client = {
   },
   async configure(server) {
     const previous = await readText(codexFile);
-    return writeWithBackup(codexFile, previous, upsertTomlServer(previous, SERVER_NAME, server));
+    return writeWithBackup(codexFile, previous, upsertTomlServer(previous, SERVER_NAME, server, LEGACY_NAMES));
   },
   manual(server) {
     return `Add this to ${codexFile}:\n${upsertTomlServer(undefined, SERVER_NAME, server)}`;

@@ -31,7 +31,7 @@ Each item can also have:
 | `now` | current time | ISO time to treat as now, for relative and "Today at" timestamps. |
 | `reveal_spoilers` | | Shows spoilered text. |
 | `context` | | What Discord would look up. See [Context](#context). |
-| `output_path` | | Where to write the PNG. Default: a new file in `discord-visualiser-mcp/previews` in the system temp folder (or `DISCORD_VISUALISER_PREVIEW_DIR`). The result gives the path. |
+| `output_path` | | Where to write the PNG. Default: a new file in `discord-ui-mcp/previews` in the system temp folder (or `DISCORD_UI_PREVIEW_DIR`). The result gives the path. |
 | `include_html` | | Also returns the HTML used to render, without the fonts. |
 
 An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to the saved file.
@@ -140,5 +140,7 @@ The `tokens` description in the tool schema lists every token name. Each theme's
 
 | Variable | Purpose |
 |---|---|
-| `DISCORD_VISUALISER_CHROME` | Path to the Chromium-based browser to render with. |
-| `DISCORD_VISUALISER_FONT_DIR` | Where `fetch-fonts` writes, and the server reads, Discord's fonts. Defaults to your user cache directory. |
+| `DISCORD_UI_CHROME` | Path to the Chromium-based browser to render with. |
+| `DISCORD_UI_FONT_DIR` | Where `fetch-fonts` writes, and the server reads, Discord's fonts. Defaults to your user cache directory. |
+
+The older `DISCORD_VISUALISER_*` names of these variables still work.

@@ -12,7 +12,14 @@ export interface ServerCommand {
  * if the file isn't plain JSON (for example JSON with comments), so the
  * caller can fall back to showing the snippet instead of rewriting the file.
  */
-export function upsertJsonServer(text: string | undefined, key: string, name: string, entry: Record<string, unknown>): string {
+export function upsertJsonServer(
+  text: string | undefined,
+  key: string,
+  name: string,
+  entry: Record<string, unknown>,
+  /** Older names of the same server, removed so it isn't registered twice. */
+  remove: string[] = [],
+): string {
   const trimmed = text?.replace(/^\uFEFF/, "").trim();
   let config: Record<string, unknown> = {};
   if (trimmed) {
@@ -24,7 +31,9 @@ export function upsertJsonServer(text: string | undefined, key: string, name: st
   if (existing !== undefined && (!existing || typeof existing !== "object" || Array.isArray(existing))) {
     throw new Error(`"${key}" is not an object`);
   }
-  config[key] = { ...(existing as Record<string, unknown> | undefined), [name]: entry };
+  const servers = { ...(existing as Record<string, unknown> | undefined) };
+  for (const old of remove) delete servers[old];
+  config[key] = { ...servers, [name]: entry };
   return JSON.stringify(config, null, 2) + "\n";
 }
 
@@ -49,13 +58,13 @@ function tomlHeader(name: string): RegExp {
 }
 
 /** Adds or replaces the `[mcp_servers.<name>]` table (Codex's config.toml), keeping everything else. */
-export function upsertTomlServer(text: string | undefined, name: string, server: ServerCommand): string {
-  const header = tomlHeader(name);
+export function upsertTomlServer(text: string | undefined, name: string, server: ServerCommand, remove: string[] = []): string {
+  const headers = [name, ...remove].map(tomlHeader);
   const lines = (text ?? "").replace(/\r\n/g, "\n").split("\n");
   const kept: string[] = [];
   let skipping = false;
   for (const line of lines) {
-    if (/^\s*\[/.test(line)) skipping = header.test(line);
+    if (/^\s*\[/.test(line)) skipping = headers.some((h) => h.test(line));
     if (!skipping) kept.push(line);
   }
   while (kept.length && kept[kept.length - 1].trim() === "") kept.pop();

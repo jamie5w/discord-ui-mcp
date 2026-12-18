@@ -1,5 +1,5 @@
 {
-  "name": "discord-visualiser-mcp",
+  "name": "discord-ui-mcp",
   "version": "0.2.0",
   "description": "MCP server that renders Discord messages, embeds and components (including Components V2) to images that match the Discord client.",
   "keywords": [
@@ -13,17 +13,17 @@
     "preview"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/jamie5w/discord-visualiser-mcp#readme",
+  "homepage": "https://github.com/jamie5w/discord-ui-mcp#readme",
   "bugs": {
-    "url": "https://github.com/jamie5w/discord-visualiser-mcp/issues"
+    "url": "https://github.com/jamie5w/discord-ui-mcp/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jamie5w/discord-visualiser-mcp.git"
+    "url": "git+https://github.com/jamie5w/discord-ui-mcp.git"
   },
   "type": "module",
   "bin": {
-    "discord-visualiser-mcp": "dist/cli.js"
+    "discord-ui-mcp": "dist/cli.js"
   },
   "files": [
     "dist",

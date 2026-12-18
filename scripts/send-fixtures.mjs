@@ -27,7 +27,7 @@ if (!token || !channel) throw new Error("BOT_TOKEN and TESTING_CHANNEL must be s
 const API = "https://discord.com/api/v10";
 async function api(method, path, body, files) {
   for (;;) {
-    const headers = { Authorization: `Bot ${token}`, "User-Agent": "DiscordBot (discord-visualiser-mcp, 0.1)" };
+    const headers = { Authorization: `Bot ${token}`, "User-Agent": "DiscordBot (discord-ui-mcp, 0.1)" };
     let payload;
     if (files?.length) {
       payload = new FormData();

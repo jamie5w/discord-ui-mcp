@@ -395,8 +395,9 @@ function plural(n: number, word: string): string {
 
 /** Where renders without an output_path are saved: a folder in the system temp directory. */
 export const PREVIEW_DIR =
+	process.env.DISCORD_UI_PREVIEW_DIR ??
 	process.env.DISCORD_VISUALISER_PREVIEW_DIR ??
-	join(tmpdir(), "discord-visualiser-mcp", "previews");
+	join(tmpdir(), "discord-ui-mcp", "previews");
 
 let previewCount = 0;
 
@@ -505,7 +506,7 @@ function errorResult(err: unknown) {
  * Sent to the client when it connects. Clients that support MCP server instructions (Claude Code, Claude Desktop and
  * others) add this to the agent's context, so the agent uses the tools without the user having to ask.
  */
-const INSTRUCTIONS = `discord-visualiser renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
+const INSTRUCTIONS = `discord-ui renders Discord messages, embeds, components and modals to PNGs that match the real Discord client.
 
 Use it whenever you build or change Discord UI that users will see, even if the user didn't ask. Work out the API payload the code sends and render it.
 Newer components may not be supported by every Discord library yet. Check whether the library supports them and if not, inform the user and then try another approach supported by their library.
@@ -522,7 +523,7 @@ const RENDER_NEXT_STEP =
 	"Next: fix anything that looks off and render again. Check light and dark themes, then ask the user if they want other themes. When done, show the user the final preview.";
 
 const server = new McpServer(
-	{ name: "discord-visualiser", version: VERSION },
+	{ name: "discord-ui", version: VERSION },
 	{ instructions: INSTRUCTIONS },
 );
 
@@ -749,7 +750,7 @@ server.registerPrompt(
 					type: "text",
 					text:
 						`${request}\n\n` +
-						"Preview it with the discord-visualiser tools as you work and keep refining until it is user friendly and visually appealing. " +
+						"Preview it with the discord-ui tools as you work and keep refining until it is user friendly and visually appealing. " +
 						"Check it in light and dark themes, then ask me if I want to see other themes. When you're done, show me the final preview(s).",
 				},
 			},
@@ -762,13 +763,13 @@ async function main() {
 	// anything else rather than ignore it and sit waiting on stdin.
 	const arg = process.argv[2];
 	if (arg !== undefined && arg !== "serve") {
-		console.error(`Unknown argument "${arg}". For setup, run: npx discord-visualiser-mcp init`);
+		console.error(`Unknown argument "${arg}". For setup, run: npx discord-ui-mcp init`);
 		process.exit(1);
 	}
 	if (arg === undefined && process.stdin.isTTY) {
 		console.error(
-			"This is the discord-visualiser MCP server, which your AI application starts for you.\n" +
-				"To set it up, run: npx discord-visualiser-mcp init\n" +
+			"This is the discord-ui MCP server, which your AI application starts for you.\n" +
+				"To set it up, run: npx discord-ui-mcp init\n" +
 				"To run the server in this terminal anyway, add the argument: serve",
 		);
 		process.exit(1);
@@ -782,7 +783,7 @@ async function main() {
 	process.on("SIGINT", shutdown);
 	process.on("SIGTERM", shutdown);
 	process.stdin.on("close", shutdown);
-	console.error(`discord-visualiser MCP server ${VERSION} running on stdio`);
+	console.error(`discord-ui MCP server ${VERSION} running on stdio`);
 }
 
 main().catch((err) => {

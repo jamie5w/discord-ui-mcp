@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Entry point for the `discord-visualiser-mcp` command.
+ * Entry point for the `discord-ui-mcp` command.
  *
  * AI applications (MCP clients) start it with piped stdin, which runs the server. In a terminal
  * with no arguments it runs the guided installer instead. Nothing here may
  * write to stdout before the server starts: stdout carries the MCP protocol.
  */
-const HELP = `Usage: discord-visualiser-mcp [command]
+const HELP = `Usage: discord-ui-mcp [command]
 
 Commands:
   init           Guided setup: browser, Discord's font, AI applications, test render
