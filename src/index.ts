@@ -3,7 +3,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { MAX_PANELS, renderMatrix, renderMessages, renderModal, renderModalMatrix, type MatrixPanel, type RenderOptions, type RenderResult } from "./render/index.js";
 import { closeBrowser } from "./render/browser.js";
 import { validateMessage, validateModal, type ValidationResult } from "./validate.js";
@@ -157,7 +158,10 @@ const renderOptionsShape = {
     })
     .optional()
     .describe("Names for <@user>, <@&role> and <#channel> mentions, and attachment:// lookups. Keys are IDs (or filenames)."),
-  output_path: z.string().optional().describe("Also save the PNG to this file path."),
+  output_path: z
+    .string()
+    .optional()
+    .describe("Where to save the PNG, e.g. a previews folder in the project for the final version you show the user. Default: a new file in the system temp folder; the result gives the path."),
   include_html: z.boolean().optional().describe("Also return the HTML used to render (fonts omitted)."),
 };
 
@@ -202,6 +206,18 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
+/** Where renders without an output_path are saved: a folder in the system temp directory. */
+export const PREVIEW_DIR = process.env.DISCORD_VISUALISER_PREVIEW_DIR ?? join(tmpdir(), "discord-visualiser-mcp", "previews");
+
+let previewCount = 0;
+
+/** A new file name in PREVIEW_DIR, e.g. 20261218-145012-3-welcome.png. */
+function previewPath(slug: string): string {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const name = slug.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "render";
+  return join(PREVIEW_DIR, `${stamp}-${++previewCount}-${name}.png`);
+}
+
 // Images larger than this are returned downscaled (the full image still goes to output_path), so that
 // MCP clients that cap inline images (for example at 8000px a side or a few MB) can still show them.
 const MAX_RETURN_BYTES = 3_500_000;
@@ -216,16 +232,16 @@ async function renderAndRespond(
   args: { scale?: number; output_path?: string; include_html?: boolean },
   summary: (r: RenderResult) => string,
   issues: string[],
+  slug: string,
 ): Promise<{ content: Content[] }> {
   const scale = args.scale ?? 1;
   const result = await render(scale);
   const lines = [summary(result)];
-  if (typeof args.output_path === "string") {
-    const path = resolve(args.output_path);
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, result.png);
-    lines.push(`Saved PNG to ${path}`);
-  }
+  // Always save the full image, so the agent has a file to show the user once the design is final.
+  const path = typeof args.output_path === "string" ? resolve(args.output_path) : previewPath(slug);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, result.png);
+  lines.push(`Saved PNG to ${path}`);
   let returned = result;
   const side = Math.max(result.width, result.height) * scale;
   if (result.png.length > MAX_RETURN_BYTES || side > MAX_RETURN_SIDE) {
@@ -233,11 +249,12 @@ async function renderAndRespond(
     returned = await render(scale * factor);
     lines.push(
       `The image is too large to return inline (${Math.round(result.width * scale)}x${Math.round(result.height * scale)} px, ${(result.png.length / 1e6).toFixed(1)} MB), so this is a preview at scale ${(scale * factor).toFixed(2)}.` +
-        (args.output_path ? " The full image is in the saved file." : " Pass output_path to save it at full size."),
+        " The full image is in the saved file.",
     );
   }
   lines.push(...issues);
   if (result.warnings.length) lines.push(`Render warnings:\n${result.warnings.map((w) => `  - ${w}`).join("\n")}`);
+  lines.push(RENDER_NEXT_STEP);
   const content: Content[] = [{ type: "image", data: returned.png.toString("base64"), mimeType: "image/png" }, { type: "text", text: lines.join("\n") }];
   if (args.include_html) content.push({ type: "text", text: result.html.replace(/url\(data:font\/woff2;base64,[^)]+\)/g, "url(<font>)") });
   return { content };
@@ -253,14 +270,48 @@ function errorResult(err: unknown) {
 
 // ------------------------------------------------------------------- server
 
-const server = new McpServer({ name: "discord-visualiser", version: VERSION });
+/**
+ * Sent to the client when it connects. Clients that support MCP server instructions (Claude Code, Claude Desktop and
+ * others) add this to the agent's context, so the agent uses the tools without the user having to ask.
+ */
+const INSTRUCTIONS = `discord-visualiser renders Discord messages, embeds, components (including Components V2) and modals to PNGs that match the real Discord client, so you can see a design before anyone ships it.
+
+WHEN TO USE IT
+Use it, without being asked, whenever you create or change anything a Discord user will see: message content, embeds, buttons, select menus, Components V2 layouts (containers, sections, galleries, separators, files), slash command and ephemeral replies, and modals. This applies in any language or library (discord.js, discord.py, Pycord, JDA, Discord.Net, serenity, raw API calls): work out the API payload the code produces and render that. Don't ship user-facing Discord UI you haven't looked at.
+
+HOW TO USE IT
+1. Render the draft with render_messages (or render_modal for a modal). Use realistic content: real labels, typical values for dynamic text, and the worst case where it matters (longest names, most items, empty states). If the code builds several states (loading, success, error, paginated pages), render each one.
+2. Look at the image critically, as the person who will use it, and fix what you see:
+   - Hierarchy: the most important information is first and stands out; it is easy to scan.
+   - Nothing is truncated, cramped, wrapped awkwardly or wider than it needs to be.
+   - Actions are clear: short, specific button labels; one primary action at most; related controls grouped; destructive actions use the danger style.
+   - Consistent spacing, accent colours and emoji use; no walls of text; separators and sections used to group, not decorate.
+   - Readable in dark and light themes and on narrow screens: check theme "base" (or ["dark", "light"]) with width [420, 800] in one grid.
+   - Fix every error and warning the tool reports. Errors mean Discord would reject the payload.
+3. Change the code, render again, and repeat until the design is user friendly and visually appealing, not just valid. Two to four rounds is normal. Mention notable design changes you made to the user.
+4. When the work is done, show the user the final preview of every message or modal you built or changed. The user cannot see your tool results, so a preview you only looked at doesn't count. Every render is saved as a PNG and its path is in the result (pass output_path to choose where, such as a previews folder in the project). In your final reply, include each final image, or its file path if you can't show images, with one line on what it shows.
+
+TIPS
+- validate checks Discord's limits without rendering; it is a quick check, not a substitute for looking.
+- Mentions render as names when you pass context.users, context.roles or context.channels.
+- Image url fields accept local file paths, so you can preview with the project's own assets.
+- Set author (name, avatar_url) to the bot's real name and avatar so the preview looks like the real thing.`;
+
+/** Appended to every render result so the loop continues even in clients that don't show the server instructions. */
+const RENDER_NEXT_STEP =
+  "Next: check this image for hierarchy, truncation, cramped or awkward wrapping, unclear actions and theme or width problems, fix what you find, and render again. " +
+  "When the work is done, show the user the final preview (the saved PNG above) in your reply.";
+
+const server = new McpServer({ name: "discord-visualiser", version: VERSION }, { instructions: INSTRUCTIONS });
 
 server.registerTool(
   "render_messages",
   {
     title: "Render Discord messages",
     description:
-      "Shows what one or more Discord messages will look like before you send them, as a PNG that matches the Discord client. " +
+      "Shows what one or more Discord messages will look like, as a PNG that matches the Discord client. Use it whenever you build or change " +
+      "a message, embed or component layout a Discord user will see, even if the user didn't ask: render, look, improve, and render again until " +
+      "the design is user friendly and visually appealing, then show the user the final PNG (its saved path is in the result). " +
       "Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
       "text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
       "channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
@@ -290,6 +341,7 @@ server.registerTool(
           args,
           (r) => `Rendered ${what}: ${r.width}x${r.height} CSS px.`,
           issues,
+          "message",
         );
       }
       let panels: MatrixPanel[] = [];
@@ -304,6 +356,7 @@ server.registerTool(
         args,
         (r) => `Rendered ${what} in ${panelSummary(panels)} (${r.width}x${r.height} CSS px).`,
         issues,
+        "message-grid",
       );
     } catch (err) {
       return errorResult(err);
@@ -316,7 +369,9 @@ server.registerTool(
   {
     title: "Render a Discord modal",
     description:
-      "Shows what a modal (the popup form a MODAL interaction response opens) will look like, as a PNG that matches the Discord client: " +
+      "Shows what a modal (the popup form a MODAL interaction response opens) will look like, as a PNG that matches the Discord client. " +
+      "Use it whenever you build or change a modal, even if the user didn't ask: render, look, improve, and render again until the form is clear " +
+      "and easy to fill in, then show the user the final PNG (its saved path is in the result). It draws the " +
       "title, app icon, Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox " +
       "groups and checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
       "Pass several themes to compare them side by side. Also reports anything Discord would reject.",
@@ -358,6 +413,7 @@ server.registerTool(
           args,
           (r) => `Rendered ${what}: ${r.width}x${r.height} CSS px.`,
           issues,
+          modal.custom_id || "modal",
         );
       }
       let panels: MatrixPanel[] = [];
@@ -370,6 +426,7 @@ server.registerTool(
         args,
         (r) => `Rendered ${what} in ${panelSummary(panels)} (${r.width}x${r.height} CSS px).`,
         issues,
+        `${modal.custom_id || "modal"}-grid`,
       );
     } catch (err) {
       return errorResult(err);
@@ -383,7 +440,8 @@ server.registerTool(
     title: "Validate a Discord message or modal",
     description:
       "Checks a message payload or a modal against Discord's API limits and component rules, without rendering it. Faster than rendering; " +
-      "use it in loops or when you don't need to see the result. Pass exactly one of message or modal.",
+      "use it in loops or for quick checks. It can't tell you whether a design looks good, so still render user-facing work before you finish. " +
+      "Pass exactly one of message or modal.",
     inputSchema: {
       message: messageSchema.optional(),
       modal: modalSchema.optional(),
@@ -461,6 +519,32 @@ server.registerTool(
       return errorResult(err);
     }
   },
+);
+
+server.registerPrompt(
+  "design_discord_ui",
+  {
+    title: "Design Discord UI with live previews",
+    description: "Build or improve a Discord message, embed, component layout or modal, previewing and refining it until it looks right.",
+    argsSchema: {
+      request: z.string().describe("What to build or improve, e.g. 'a /profile command reply with stats and buttons'."),
+    },
+  },
+  ({ request }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text:
+            `${request}\n\n` +
+            "Preview every user-facing message and modal with the discord-visualiser tools as you work. Render realistic content, check it in dark " +
+            "and light themes at narrow and wide widths, and keep refining until it is user friendly and visually appealing. When you're done, " +
+            "show me the final preview(s) and say briefly what you changed along the way.",
+        },
+      },
+    ],
+  }),
 );
 
 async function main() {

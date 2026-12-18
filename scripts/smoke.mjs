@@ -8,6 +8,15 @@ const client = new Client({ name: "test", version: "1" });
 await client.connect(new StdioClientTransport({ command: "node", args: [repo + "/dist/index.js"] }));
 const tools = await client.listTools();
 console.log("tools:", tools.tools.map(t => t.name).join(", "));
+const instructions = client.getInstructions() ?? "";
+if (!instructions.includes("WHEN TO USE IT")) throw new Error("server instructions missing");
+console.log(`instructions: ${instructions.length} chars`);
+const prompts = await client.listPrompts();
+console.log("prompts:", prompts.prompts.map(p => p.name).join(", "));
+const auto = await client.callTool({ name: "render_messages", arguments: { messages: [{ message: { content: "Auto-saved preview" } }] } });
+const autoText = auto.content.filter(c => c.type === "text").map(c => c.text).join("\n");
+if (!/Saved PNG to .+\.png/.test(autoText)) throw new Error("render without output_path was not saved");
+console.log(autoText);
 const r = await client.callTool({ name: "render_messages", arguments: {
   messages: [{ message: { content: "Hello **world** <@1>", components: [{ type: 1, components: [{ type: 2, style: 1, label: "Go", custom_id: "go" }, { type: 2, style: 5, label: "Docs", url: "https://discord.com" }] }],
     embeds: [{ title: "Status", description: "All systems operational", color: 0x57f287, fields: [{ name: "Uptime", value: "99.9%", inline: true }, { name: "Latency", value: "42ms", inline: true }] }] },

@@ -31,10 +31,10 @@ Each item can also have:
 | `now` | current time | ISO time to treat as now, for relative and "Today at" timestamps. |
 | `reveal_spoilers` | | Shows spoilered text. |
 | `context` | | What Discord would look up. See [Context](#context). |
-| `output_path` | | Also writes the PNG to this path. |
+| `output_path` | | Where to write the PNG. Default: a new file in `discord-visualiser-mcp/previews` in the system temp folder (or `DISCORD_VISUALISER_PREVIEW_DIR`). The result gives the path. |
 | `include_html` | | Also returns the HTML used to render, without the fonts. |
 
-An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to `output_path`.
+An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to the saved file.
 
 ## Modals
 
