@@ -85,6 +85,8 @@ claude mcp add discord-visualiser -- node /full/path/to/discord-visualiser-mcp/d
 
 Restart the client, then ask it something like "build a Components V2 welcome message for my bot and show me how it looks in light and dark theme."
 
+It works? Please take a second to [star the repo](https://github.com/deluxejamie/discord-visualiser-mcp) so other Discord developers can find it.
+
 ### Optional settings
 
 - **No Chrome or Edge?** Run `npx playwright install chromium` and the server will use that instead.
