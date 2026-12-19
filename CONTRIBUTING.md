@@ -4,7 +4,6 @@ Thanks for helping out. The most useful contributions to this project are:
 
 - **Mismatch reports.** A render that doesn't look like Discord, with the payload and a screenshot of the real message.
 - **Recalibrations** after Discord changes its client.
-- **New Discord features** that aren't rendered yet (see the limitations in the [README](README.md#limitations)).
 
 For anything bigger than a small fix, please open an issue first so we can agree on the approach before you spend time on it.
 
@@ -27,32 +26,32 @@ npm test
 
 You need Node.js 20.12+ and Chrome, Edge or Playwright's Chromium. Without the fonts the tests that measure text will not match Discord.
 
-| Command | What it does |
-|---|---|
-| `npm run build` | Compiles TypeScript to `dist/`. |
-| `npm run setup` | Runs the guided installer from source, pointing your MCP clients at this folder's `dist/cli.js`. |
-| `npm run dev` | Runs the server from source with `tsx`. |
-| `npm test` | Unit tests plus the geometry tests against Discord's measurements. |
-| `npm run render -- <outDir> [theme] [width] [filter...]` | Renders every fixture (or those matching a filter) to PNG and HTML. |
-| `npx tsx scripts/measure.ts <fixture> <selector...>` | Prints the renderer's element rects, relative to the message. `GROUPED=1` and `THEME=` change the setup. |
-| `node scripts/smoke.mjs <outDir>` | End-to-end check: starts `dist/cli.js` as an MCP server and calls each tool. |
+| Command                                                  | What it does                                                                                             |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run build`                                          | Compiles TypeScript to `dist/`.                                                                          |
+| `npm run setup`                                          | Runs the guided installer from source, pointing your MCP clients at this folder's `dist/cli.js`.         |
+| `npm run dev`                                            | Runs the server from source with `tsx`.                                                                  |
+| `npm test`                                               | Unit tests plus the geometry tests against Discord's measurements.                                       |
+| `npm run render -- <outDir> [theme] [width] [filter...]` | Renders every fixture (or those matching a filter) to PNG and HTML.                                      |
+| `npx tsx scripts/measure.ts <fixture> <selector...>`     | Prints the renderer's element rects, relative to the message. `GROUPED=1` and `THEME=` change the setup. |
+| `node scripts/smoke.mjs <outDir>`                        | End-to-end check: starts `dist/cli.js` as an MCP server and calls each tool.                             |
 
 ## Project layout
 
-| What | Where |
-|---|---|
-| MCP tools and their input schemas | `src/index.ts`, `src/types.ts` |
-| Layout, spacing and sizes (all measured) | `src/render/styles.ts` |
-| Base theme colours (Dark, Ash, Onyx, Light) | `src/themes.ts` |
-| Nitro colour themes | `src/theme-presets.ts` |
-| Message structure | `src/render/message.ts` |
-| Markdown and mentions | `src/render/markdown.ts` |
-| Embeds, components, galleries, files, modals | `src/render/embed.ts`, `components.ts`, `gallery.ts`, `files.ts`, `modal.ts` |
-| Discord's limits and component rules | `src/validate.ts` |
-| Test fixtures | `test/fixtures/` |
-| Measurements taken from Discord | `test/geometry.test.ts`, `test/modal-geometry.test.ts` |
-| Helpers for measuring in the Discord client | `scripts/calibration/discord-page-helpers.js` |
-| Command line and guided installer (`init`, `doctor`, `fetch-fonts`, `serve`) | `src/cli.ts`, `src/setup/` |
+| What                                                                         | Where                                                                        |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| MCP tools and their input schemas                                            | `src/index.ts`, `src/types.ts`                                               |
+| Layout, spacing and sizes (all measured)                                     | `src/render/styles.ts`                                                       |
+| Base theme colours (Dark, Ash, Onyx, Light)                                  | `src/themes.ts`                                                              |
+| Nitro colour themes                                                          | `src/theme-presets.ts`                                                       |
+| Message structure                                                            | `src/render/message.ts`                                                      |
+| Markdown and mentions                                                        | `src/render/markdown.ts`                                                     |
+| Embeds, components, galleries, files, modals                                 | `src/render/embed.ts`, `components.ts`, `gallery.ts`, `files.ts`, `modal.ts` |
+| Discord's limits and component rules                                         | `src/validate.ts`                                                            |
+| Test fixtures                                                                | `test/fixtures/`                                                             |
+| Measurements taken from Discord                                              | `test/geometry.test.ts`, `test/modal-geometry.test.ts`                       |
+| Helpers for measuring in the Discord client                                  | `scripts/calibration/discord-page-helpers.js`                                |
+| Command line and guided installer (`init`, `doctor`, `fetch-fonts`, `serve`) | `src/cli.ts`, `src/setup/`                                                   |
 
 A fixture is a JSON file with the API payload in `message`, plus optional `files`, `reactions`, `edit`, `mentioned` and `interaction`. Use the placeholders `{{CHANNEL}}`, `{{BOT}}`, `{{USER}}` and `{{ROLE}}` instead of real IDs; they are filled with stand-in IDs when rendering and real ones when posting. Never commit real IDs.
 
@@ -71,13 +70,13 @@ Discord ships visual changes often and without notice. Passing tests don't prove
 - A bot in a private test server, and a test channel in it.
 - A `.env` file in the repository root (it is git-ignored) with:
 
-  | Key | Value |
-  |---|---|
-  | `BOT_TOKEN` | The test bot's token. |
-  | `TESTING_GUILD` | The test server's ID. |
-  | `TESTING_CHANNEL` | The test channel's ID. |
-  | `TEST_USER` | Your test account's user ID, for the mention fixtures. |
-  | `TEST_ROLE` | A coloured, mentionable role your test account has. |
+  | Key               | Value                                                  |
+  | ----------------- | ------------------------------------------------------ |
+  | `BOT_TOKEN`       | The test bot's token.                                  |
+  | `TESTING_GUILD`   | The test server's ID.                                  |
+  | `TESTING_CHANNEL` | The test channel's ID.                                 |
+  | `TEST_USER`       | Your test account's user ID, for the mention fixtures. |
+  | `TEST_ROLE`       | A coloured, mentionable role your test account has.    |
 
 - Discord open in a desktop browser (Chrome or Edge) on the test channel, logged in as the test account.
 
@@ -97,7 +96,7 @@ mkdir -p out && npm run send-fixtures > out/sent.json
 Open DevTools in the Discord tab, paste the contents of `scripts/calibration/discord-page-helpers.js` into the console, then:
 
 ```js
-__dv.ids = { "01-markdown": "<message id>", /* ...from out/sent.json */ };
+__dv.ids = { "01-markdown": "<message id>" /* ...from out/sent.json */ };
 ```
 
 Scroll to the top of the channel so every fixture is in the page. Discord only keeps messages near the viewport in the DOM, and a missing one shows as `MISSING`.
