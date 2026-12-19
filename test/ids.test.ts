@@ -14,7 +14,6 @@ describe("findNumericIds", () => {
   });
 
   it("rejects emoji IDs given as numbers", () => {
-    // JSON.parse has already rounded this to 1571634408115675400.
     const msg = JSON.parse('{"components":[{"type":1,"components":[{"type":2,"style":1,"custom_id":"a","emoji":{"name":"HB_games","id":1571634408115675288}}]}]}');
     expect(paths(msg)).toEqual(["components.0.components.0.emoji.id"]);
   });

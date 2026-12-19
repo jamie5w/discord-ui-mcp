@@ -116,7 +116,7 @@ Pass several themes or widths and `render_messages` lays out one labelled panel 
 
 Both tools check the payload against Discord's API limits and component rules, and list anything Discord would reject (errors) or that is allowed but probably not intended (warnings) next to the image.
 
-Discord IDs (emoji, user, role, channel, SKU and other snowflakes) must be JSON strings, as the Discord API and discord.js send them. A number is rejected before rendering: JSON numbers arrive as JavaScript doubles, which round any ID above 2^53 (every snowflake since about 2016), so the preview would show the wrong emoji or mention while Discord accepted the payload. Component `id`s and attachment `id`s (upload indexes) are not snowflakes and may stay numbers.
+Discord IDs (emoji, user, role, channel, SKU and others) must be JSON strings, as the Discord API and discord.js send them. Numbers are rejected, because JSON numbers lose precision above 2^53 and the preview would use the wrong ID.
 
 ## Themes
 

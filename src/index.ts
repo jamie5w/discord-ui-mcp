@@ -34,7 +34,6 @@ import { findNumericIds, numericIdMessage } from "./ids.js";
 
 // ------------------------------------------------------------------- schemas
 
-/** Rejects Discord IDs given as numbers anywhere in a payload; see src/ids.ts. */
 function rejectNumericIds(value: unknown, ctx: z.RefinementCtx) {
 	for (const { path, value: id } of findNumericIds(value))
 		ctx.addIssue({ code: "custom", path, message: numericIdMessage(id) });
