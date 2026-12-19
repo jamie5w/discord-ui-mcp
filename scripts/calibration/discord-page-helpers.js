@@ -146,6 +146,10 @@
       ["hl-string", q("01-markdown", "a-s"), "color"],
       ["hl-comment", q("01-markdown", "a-c"), "color"],
       ["spoiler-bg", q("01-markdown", '[class*="obscured"]'), "background-color"],
+      // Click one spoiler in 24-spoiler-attachments first: only a revealed one has this colour.
+      ["spoiler-revealed-bg", q("24-spoiler-attachments", '[class*="spoilerContainer"]:not([class*="hidden"])'), "background-color"],
+      ["spoiler-warning-bg", q("24-spoiler-attachments", '[class*="spoilerWarning"]'), "background-color"],
+      ["spoiler-warning-fg", q("24-spoiler-attachments", '[class*="spoilerWarning"]'), "color"],
       ["quote-bar", q("01-markdown", '[class*="blockquoteDivider"]'), "background-color"],
       ["bot-tag-bg", q("01-markdown", '[class*="botTag"]'), "background-color"],
       ["bot-tag-fg", q("01-markdown", '[class*="botTag"]'), "color"],

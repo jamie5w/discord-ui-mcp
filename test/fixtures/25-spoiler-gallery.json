@@ -1,0 +1,14 @@
+{
+  "description": "Two image attachments, the second marked with is_spoiler (the IS_SPOILER attachment flag)",
+  "files": [
+    { "name": "gradient.png", "path": "assets/gradient.png" },
+    { "name": "checker.png", "path": "assets/checker.png" }
+  ],
+  "message": {
+    "content": "One of these is a spoiler",
+    "attachments": [
+      { "id": 0, "filename": "gradient.png" },
+      { "id": 1, "filename": "checker.png", "is_spoiler": true }
+    ]
+  }
+}

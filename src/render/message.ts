@@ -6,6 +6,7 @@ import { renderLegacyComponents, renderComponentsV2 } from "./components.js";
 import { renderGallery } from "./gallery.js";
 import { renderFileCard, renderTextPreview } from "./files.js";
 import { partialEmojiUrl } from "./emoji.js";
+import { spoilerBox, isSpoilerAttachment } from "./spoiler.js";
 
 const DEFAULT_AUTHOR: Author = { name: "Bot", bot: true };
 
@@ -29,14 +30,15 @@ function renderAttachments(atts: Attachment[], ctx: RenderContext): string {
     const items = images.map((a) => ({
       url: attachmentUrl(a, ctx),
       description: a.description,
-      spoiler: a.spoiler || a.filename.startsWith("SPOILER_"),
+      spoiler: isSpoilerAttachment(a),
     }));
-    parts.push(`<div>${renderGallery(items, 550)}</div>`);
+    parts.push(`<div>${renderGallery(items, 550, ctx.revealSpoilers)}</div>`);
   }
   if (files.length) {
-    const cards = files.map((f) =>
-      typeof f.text === "string" ? renderTextPreview({ ...f, text: f.text }) : renderFileCard(f.filename, f.size),
-    );
+    const cards = files.map((f) => {
+      const card = typeof f.text === "string" ? renderTextPreview({ ...f, text: f.text }) : renderFileCard(f.filename, f.size);
+      return isSpoilerAttachment(f) ? spoilerBox(card, ctx.revealSpoilers) : card;
+    });
     parts.push(`<div class="attachment-files">${cards.join("")}</div>`);
   }
   return parts.join("");

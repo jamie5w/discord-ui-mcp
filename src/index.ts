@@ -96,12 +96,20 @@ const messageSchema = z
 					size: z.number().optional(),
 					content_type: z.string().optional(),
 					description: z.string().optional(),
-					spoiler: z.boolean().optional(),
+					is_spoiler: z
+						.boolean()
+						.optional()
+						.describe("Marks the attachment as a spoiler, as when uploading."),
+					flags: z
+						.number()
+						.int()
+						.optional()
+						.describe("Attachment flags; 8 (1<<3) = IS_SPOILER."),
 				}),
 			)
 			.optional()
 			.describe(
-				"Attachments. Images are shown as a gallery, other files as file cards. url is the image to display: a URL, data URL or local file path.",
+				"Attachments. Images are shown as a gallery, other files as file cards. url is the image to display: a URL, data URL or local file path. A filename starting with SPOILER_, is_spoiler or the IS_SPOILER flag makes it a spoiler.",
 			),
 		flags: z
 			.number()
@@ -296,7 +304,9 @@ const renderOptionsShape = {
 	reveal_spoilers: z
 		.boolean()
 		.optional()
-		.describe("Show spoiler contents instead of hiding them."),
+		.describe(
+			"Show every spoiler revealed: ||text||, spoilered attachments, and Components V2 thumbnails, gallery items, files and containers with spoiler: true.",
+		),
 	context: z
 		.object({
 			users: z

@@ -319,6 +319,47 @@ const CASES: Case[] = [
       [".select .tag", 0, [85, 237.5, 129.6, 32]],
     ],
   },
+  {
+    fixture: "24-spoiler-attachments",
+    grouped: false,
+    li: [1264, 643],
+    expect: [
+      [".spoiler-box", 0, [72, 48, 550, 309]],
+      [".spoiler-box", 1, [72, 372, 302, 185]],
+      [".spoiler-box", 2, [72, 565, 432, 74]],
+      [".spoiler-warning", 0, [303.6, 187, 86.8, 31]],
+      [".spoiler-warning", 1, [179.6, 449, 86.8, 31]],
+      [".spoiler-warning", 2, [244.6, 586.5, 86.8, 31]],
+    ],
+  },
+  {
+    fixture: "25-spoiler-gallery",
+    grouped: true,
+    li: [1264, 303],
+    expect: [
+      [".spoiler-box", 0, [349, 26, 273, 273]],
+      [".spoiler-warning", 0, [442.1, 147, 86.8, 31]],
+    ],
+  },
+  {
+    fixture: "26-v2-spoilers",
+    grouped: true,
+    li: [1264, 1023.8],
+    expect: [
+      [".spoiler-box", 0, [587, 4, 85, 85]],
+      [".spoiler-box", 1, [72, 97, 467, 350]],
+      [".spoiler-box", 2, [374, 458, 298, 280]],
+      [".spoiler-box", 3, [72, 746, 432, 74]],
+      [".spoiler-box", 4, [72, 828, 600, 130.5]],
+      [".spoiler-box", 5, [72, 966.5, 600, 53.3]],
+      [".spoiler-warning", 0, [586.1, 31, 86.8, 31]],
+      [".spoiler-warning", 1, [262.1, 256.5, 86.8, 31]],
+      [".spoiler-warning", 2, [479.6, 582.5, 86.8, 31]],
+      [".spoiler-warning", 3, [244.6, 767.5, 86.8, 31]],
+      [".spoiler-warning", 4, [328.6, 877.8, 86.8, 31]],
+      [".spoiler-warning", 5, [328.6, 977.6, 86.8, 31]],
+    ],
+  },
 ];
 
 const fontsMissing = !!(await loadFontCss()).warning;

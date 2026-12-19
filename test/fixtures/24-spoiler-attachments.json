@@ -1,0 +1,16 @@
+{
+  "description": "Spoilered attachments marked with the SPOILER_ filename prefix: one image, a text file and an archive",
+  "files": [
+    { "name": "SPOILER_gradient.png", "path": "assets/gradient.png" },
+    { "name": "SPOILER_notes.txt", "path": "assets/notes.txt" },
+    { "name": "SPOILER_archive.zip", "path": "assets/archive.zip" }
+  ],
+  "message": {
+    "content": "Spoilered attachments with ||a hidden **bold** word||",
+    "attachments": [
+      { "id": 0, "filename": "SPOILER_gradient.png" },
+      { "id": 1, "filename": "SPOILER_notes.txt" },
+      { "id": 2, "filename": "SPOILER_archive.zip" }
+    ]
+  }
+}

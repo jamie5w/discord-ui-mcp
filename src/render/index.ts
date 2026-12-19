@@ -29,7 +29,7 @@ export interface RenderOptions {
   time_zone?: string;
   /** ISO time treated as "now" (relative timestamps, Today/Yesterday). Default: the current time. */
   now?: string;
-  /** Show spoiler contents instead of hiding them. */
+  /** Show every spoiler revealed: text, attachments, and V2 thumbnails, gallery items, files and containers. */
   reveal_spoilers?: boolean;
   /** Mention names, role colours, custom emoji and attachment URL lookups. */
   context?: MentionContext;

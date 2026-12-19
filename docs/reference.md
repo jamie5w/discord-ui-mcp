@@ -29,7 +29,7 @@ Each item can also have:
 | `locale` | `en-US` | Locale for dates and times, for example `en-GB`. |
 | `time_zone` | `UTC` | IANA time zone for timestamps. |
 | `now` | current time | ISO time to treat as now, for relative and "Today at" timestamps. |
-| `reveal_spoilers` | | Shows spoilered text. |
+| `reveal_spoilers` | | Shows every [spoiler](#spoilers) revealed. |
 | `context` | | What Discord would look up. See [Context](#context). |
 | `output_path` | | Where to write the PNG. Default: a new file in `discord-ui-mcp/previews` in the system temp folder (or `DISCORD_UI_PREVIEW_DIR`). The result gives the path. |
 | `include_html` | | Also returns the HTML used to render, without the fonts. |
@@ -95,6 +95,19 @@ Anywhere an image URL goes (embed images, thumbnails and icons, media galleries,
 - **Legacy components:** action rows, every button style (with emoji, link icon, disabled), string selects (placeholder, selected option, or tags for several) and user, role, mentionable and channel selects with `default_values`.
 - **Modals:** title with app icon, the submission warning, text displays, labels with descriptions and required markers, short and paragraph text inputs (paragraphs grow with their value, as in Discord), every select type, file uploads, radio groups, checkbox groups, checkboxes, error states, and the Cancel and Submit buttons.
 - **Components V2:** containers with accent colour, text displays, sections with button or thumbnail accessories, media galleries (every 1 to 10 item layout), separators (both spacings, with or without a divider) and files.
+- **Spoilers:** see [Spoilers](#spoilers).
+
+## Spoilers
+
+Spoilers are marked the way Discord's API marks them:
+
+| What | How |
+|---|---|
+| Text | `\|\|hidden\|\|` in any markdown |
+| Attachments (images, text files, other files) | A `filename` starting with `SPOILER_`, `is_spoiler: true`, or `flags` with `8` (IS_SPOILER) |
+| Components V2 | `spoiler: true` on a thumbnail, a media gallery item, a file or a container |
+
+Hidden media, files and containers are blurred behind a "Spoiler" label, as in Discord. A Components V2 file is hidden completely rather than blurred, which is also what Discord does. With `reveal_spoilers: true`, every spoiler in the image is shown revealed.
 
 ## Comparing themes and widths
 
