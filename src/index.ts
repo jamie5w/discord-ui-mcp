@@ -30,8 +30,15 @@ import {
 } from "./themes.js";
 import { PRESETS } from "./theme-presets.js";
 import type { ModalPayload, RenderMessageInput } from "./types.js";
+import { findNumericIds, numericIdMessage } from "./ids.js";
 
 // ------------------------------------------------------------------- schemas
+
+/** Rejects Discord IDs given as numbers anywhere in a payload; see src/ids.ts. */
+function rejectNumericIds(value: unknown, ctx: z.RefinementCtx) {
+	for (const { path, value: id } of findNumericIds(value))
+		ctx.addIssue({ code: "custom", path, message: numericIdMessage(id) });
+}
 
 const componentSchema = z
 	.looseObject({
@@ -43,7 +50,7 @@ const componentSchema = z
 			),
 	})
 	.describe(
-		"A Discord component object, exactly as sent to the Discord API (nested components allowed).",
+		"A Discord component object, exactly as sent to the Discord API (nested components allowed). Give IDs (emoji, user, role, channel, SKU) as strings, not numbers.",
 	);
 
 const embedSchema = z
@@ -121,8 +128,9 @@ const messageSchema = z
 			),
 	})
 	.describe(
-		"The message payload exactly as sent to the Discord API (create message / interaction response data).",
-	);
+		"The message payload exactly as sent to the Discord API (create message / interaction response data). Give IDs as strings, not numbers.",
+	)
+	.superRefine(rejectNumericIds);
 
 const authorSchema = z
 	.object({
@@ -354,8 +362,9 @@ const modalSchema = z
 			),
 	})
 	.describe(
-		"The modal exactly as in the data of a MODAL (type 9) interaction response.",
-	);
+		"The modal exactly as in the data of a MODAL (type 9) interaction response. Give IDs as strings, not numbers.",
+	)
+	.superRefine(rejectNumericIds);
 
 // ------------------------------------------------------------------ helpers
 

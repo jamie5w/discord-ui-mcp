@@ -116,6 +116,8 @@ Pass several themes or widths and `render_messages` lays out one labelled panel 
 
 Both tools check the payload against Discord's API limits and component rules, and list anything Discord would reject (errors) or that is allowed but probably not intended (warnings) next to the image.
 
+Discord IDs (emoji, user, role, channel, SKU and other snowflakes) must be JSON strings, as the Discord API and discord.js send them. A number is rejected before rendering: JSON numbers arrive as JavaScript doubles, which round any ID above 2^53 (every snowflake since about 2016), so the preview would show the wrong emoji or mention while Discord accepted the payload. Component `id`s and attachment `id`s (upload indexes) are not snowflakes and may stay numbers.
+
 ## Themes
 
 `dark`, `ash`, `onyx` and `light` are Discord's base themes. The Nitro colour themes are `mint-apple`, `citrus-sherbert`, `retro-raincloud`, `hanami`, `sunrise`, `candyfloss`, `lofi-vibes`, `desert-khaki`, `sunset`, `chroma-glow`, `forest`, `crimson-moon`, `midnight-blurple`, `mars`, `dusk`, `under-the-sea`, `retro-storm`, `neon-nights`, `strawberry-lemonade`, `aurora`, `sepia` and `blurple-twilight`, plus the limited-time `vice-city`.
