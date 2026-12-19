@@ -30,8 +30,14 @@ import {
 } from "./themes.js";
 import { PRESETS } from "./theme-presets.js";
 import type { ModalPayload, RenderMessageInput } from "./types.js";
+import { findNumericIds, numericIdMessage } from "./ids.js";
 
 // ------------------------------------------------------------------- schemas
+
+function rejectNumericIds(value: unknown, ctx: z.RefinementCtx) {
+	for (const { path, value: id } of findNumericIds(value))
+		ctx.addIssue({ code: "custom", path, message: numericIdMessage(id) });
+}
 
 const componentSchema = z
 	.looseObject({
@@ -43,7 +49,7 @@ const componentSchema = z
 			),
 	})
 	.describe(
-		"A Discord component object, exactly as sent to the Discord API (nested components allowed).",
+		"A Discord component object, exactly as sent to the Discord API (nested components allowed). Give IDs (emoji, user, role, channel, SKU) as strings, not numbers.",
 	);
 
 const embedSchema = z
@@ -90,12 +96,20 @@ const messageSchema = z
 					size: z.number().optional(),
 					content_type: z.string().optional(),
 					description: z.string().optional(),
-					spoiler: z.boolean().optional(),
+					is_spoiler: z
+						.boolean()
+						.optional()
+						.describe("Marks the attachment as a spoiler, as when uploading."),
+					flags: z
+						.number()
+						.int()
+						.optional()
+						.describe("Attachment flags; 8 (1<<3) = IS_SPOILER."),
 				}),
 			)
 			.optional()
 			.describe(
-				"Attachments. Images are shown as a gallery, other files as file cards. url is the image to display: a URL, data URL or local file path.",
+				"Attachments. Images are shown as a gallery, other files as file cards. url is the image to display: a URL, data URL or local file path. A filename starting with SPOILER_, is_spoiler or the IS_SPOILER flag makes it a spoiler.",
 			),
 		flags: z
 			.number()
@@ -121,8 +135,9 @@ const messageSchema = z
 			),
 	})
 	.describe(
-		"The message payload exactly as sent to the Discord API (create message / interaction response data).",
-	);
+		"The message payload exactly as sent to the Discord API (create message / interaction response data). Give IDs as strings, not numbers.",
+	)
+	.superRefine(rejectNumericIds);
 
 const authorSchema = z
 	.object({
@@ -289,7 +304,9 @@ const renderOptionsShape = {
 	reveal_spoilers: z
 		.boolean()
 		.optional()
-		.describe("Show spoiler contents instead of hiding them."),
+		.describe(
+			"Show every spoiler revealed: ||text||, spoilered attachments, and Components V2 thumbnails, gallery items, files and containers with spoiler: true.",
+		),
 	context: z
 		.object({
 			users: z
@@ -354,8 +371,9 @@ const modalSchema = z
 			),
 	})
 	.describe(
-		"The modal exactly as in the data of a MODAL (type 9) interaction response.",
-	);
+		"The modal exactly as in the data of a MODAL (type 9) interaction response. Give IDs as strings, not numbers.",
+	)
+	.superRefine(rejectNumericIds);
 
 // ------------------------------------------------------------------ helpers
 

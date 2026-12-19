@@ -10,6 +10,10 @@ export const MessageFlags = {
   IsComponentsV2: 1 << 15,
 } as const;
 
+export const AttachmentFlags = {
+  IsSpoiler: 1 << 3,
+} as const;
+
 export const ComponentType = {
   ActionRow: 1,
   Button: 2,
@@ -145,7 +149,10 @@ export interface Attachment {
   width?: number;
   height?: number;
   description?: string;
-  spoiler?: boolean;
+  /** Attachment flags; IS_SPOILER (1 << 3) marks a spoiler. */
+  flags?: number;
+  /** Upload field: marks the attachment as a spoiler (sets IS_SPOILER). */
+  is_spoiler?: boolean;
   /** Not part of the Discord API: text content for the preview Discord shows for text files. */
   text?: string;
 }

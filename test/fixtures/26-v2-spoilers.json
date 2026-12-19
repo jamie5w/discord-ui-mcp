@@ -1,0 +1,33 @@
+{
+  "description": "Components V2 spoilers: thumbnail, media gallery items, file component and container",
+  "files": [
+    { "name": "notes.txt", "path": "assets/notes.txt" }
+  ],
+  "message": {
+    "flags": 32768,
+    "attachments": [
+      { "id": 0, "filename": "notes.txt" }
+    ],
+    "components": [
+      { "type": 9, "components": [ { "type": 10, "content": "Section with a spoilered thumbnail. The text wraps beside the thumbnail when it is long enough to need more than one line." } ],
+        "accessory": { "type": 11, "media": { "url": "https://picsum.photos/id/1025/400/400.jpg" }, "spoiler": true }
+      },
+      { "type": 12, "items": [
+        { "media": { "url": "https://picsum.photos/id/1018/800/600.jpg" }, "spoiler": true }
+      ]},
+      { "type": 12, "items": [
+        { "media": { "url": "https://picsum.photos/id/1015/800/450.jpg" } },
+        { "media": { "url": "https://picsum.photos/id/1016/800/450.jpg" }, "spoiler": true }
+      ]},
+      { "type": 13, "file": { "url": "attachment://notes.txt" }, "spoiler": true },
+      { "type": 17, "spoiler": true, "components": [
+        { "type": 10, "content": "# Spoilered container\nText inside a container marked as a spoiler." },
+        { "type": 14, "divider": true, "spacing": 1 },
+        { "type": 10, "content": "A second text display" }
+      ]},
+      { "type": 17, "spoiler": true, "accent_color": 5793266, "components": [
+        { "type": 10, "content": "Spoilered container with an accent colour" }
+      ]}
+    ]
+  }
+}

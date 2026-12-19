@@ -72,6 +72,11 @@ function selectIssues(c: Component, p: string, err: (path: string, message: stri
   }
 }
 
+/** Counts a component's id. Discord treats 0 as unset and fills it in. */
+function countComponentId(counts: Map<number, number>, c: Component): void {
+  if (typeof c.id === "number" && c.id !== 0) counts.set(c.id, (counts.get(c.id) ?? 0) + 1);
+}
+
 const len = (s: unknown) => (typeof s === "string" ? [...s].length : 0);
 
 export function validateMessage(msg: MessagePayload): ValidationResult {
@@ -242,15 +247,18 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
     });
   }
 
-  // custom_id uniqueness
+  // custom_id and id uniqueness
   const ids = new Map<string, number>();
+  const componentIds = new Map<number, number>();
   const walk = (c: Component) => {
     if (c.custom_id) ids.set(c.custom_id, (ids.get(c.custom_id) ?? 0) + 1);
+    countComponentId(componentIds, c);
     c.components?.forEach(walk);
     if (c.accessory) walk(c.accessory);
   };
   comps.forEach(walk);
   for (const [id, n] of ids) if (n > 1) err("components", `custom_id "${id}" is used ${n} times; custom_ids must be unique within a message.`);
+  for (const [id, n] of componentIds) if (n > 1) err("components", `Component id ${id} is used ${n} times; ids must be unique within a message.`);
 
   return { valid: errors.length === 0, errors, warnings };
 }
@@ -390,13 +398,16 @@ export function validateModal(modal: ModalPayload): ValidationResult {
   if (textChars > 4000) err("components", `Text displays contain ${textChars} characters in total; the limit is 4000.`);
 
   const ids = new Map<string, number>();
+  const componentIds = new Map<number, number>();
   const walk = (c: Component) => {
     if (c.custom_id) ids.set(c.custom_id, (ids.get(c.custom_id) ?? 0) + 1);
+    countComponentId(componentIds, c);
     c.components?.forEach(walk);
     if (c.component) walk(c.component);
   };
   comps.forEach(walk);
   for (const [id, n] of ids) if (n > 1) err("components", `custom_id "${id}" is used ${n} times; custom_ids must be unique within a modal.`);
+  for (const [id, n] of componentIds) if (n > 1) err("components", `Component id ${id} is used ${n} times; ids must be unique within a modal.`);
 
   return { valid: errors.length === 0, errors, warnings };
 }

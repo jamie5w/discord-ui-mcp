@@ -4,6 +4,7 @@ import { partialEmojiUrl } from "./emoji.js";
 import { renderMarkdown, type RenderContext } from "./markdown.js";
 import { renderGallery } from "./gallery.js";
 import { renderFileCard } from "./files.js";
+import { spoilerBox } from "./spoiler.js";
 
 const LAUNCH_ICON =
   '<svg class="launch-icon" aria-hidden="true" role="img" width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M15 2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0V4.41l-4.3 4.3a1 1 0 1 1-1.4-1.42L19.58 3H16a1 1 0 0 1-1-1Z"></path><path fill="currentColor" d="M5 2a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-6a1 1 0 1 0-2 0v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h6a1 1 0 1 0 0-2H5Z"></path></svg>';
@@ -176,6 +177,7 @@ function renderV2(c: Component, ctx: RenderContext): string {
       return `<div>${renderGallery(
         (c.items ?? []).map((i) => ({ url: mediaUrl(i.media?.url, ctx), description: i.description, spoiler: i.spoiler })),
         600,
+        ctx.revealSpoilers,
       )}</div>`;
     case ComponentType.Separator: {
       const large = c.spacing === 2 ? " large" : "";
@@ -187,12 +189,14 @@ function renderV2(c: Component, ctx: RenderContext): string {
       const name = url.startsWith("attachment://") ? url.slice("attachment://".length) : decodeURIComponent(url.split("/").pop()?.split("?")[0] ?? "file");
       const att = ctx.files?.[name];
       const size = typeof c.size === "number" ? c.size : att?.size;
-      return renderFileCard(typeof c.name === "string" ? c.name : name, size);
+      const card = renderFileCard(typeof c.name === "string" ? c.name : name, size);
+      return c.spoiler ? spoilerBox(card, ctx.revealSpoilers, "hide") : card;
     }
     case ComponentType.Container: {
       const accent = cssColor(c.accent_color ?? undefined);
       const children = (c.components ?? []).map((k) => renderV2(k, ctx)).join("");
-      return `<div class="v2-container${accent ? " accent" : ""}${c.spoiler ? " spoiler" : ""}"${accent ? ` style="--accent:${accent}"` : ""}>${children}</div>`;
+      const box = `<div class="v2-container${accent ? " accent" : ""}"${accent ? ` style="--accent:${accent}"` : ""}>${children}</div>`;
+      return c.spoiler ? spoilerBox(box, ctx.revealSpoilers, "blur", "stretch") : box;
     }
     default:
       return "";
@@ -204,7 +208,8 @@ function renderThumbnail(c: Component, ctx: RenderContext): string {
   const w = c.media?.width;
   const h = c.media?.height;
   const square = !w || !h || w === h;
-  return `<div class="v2-thumbnail${square ? " square" : ""}"><img src="${esc(url)}" alt="${esc(c.description ?? "")}"></div>`;
+  const img = `<img src="${esc(url)}" alt="${esc(c.description ?? "")}">`;
+  return `<div class="v2-thumbnail${square ? " square" : ""}">${c.spoiler ? spoilerBox(img, ctx.revealSpoilers) : img}</div>`;
 }
 
 export function renderComponentsV2(components: Component[], ctx: RenderContext): string {
