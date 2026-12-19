@@ -53,4 +53,12 @@ describe("validateMessage", () => {
     const b = { type: 2, style: 1, label: "b", custom_id: "same" };
     expect(validateMessage({ components: [{ type: 1, components: [b, b] }] }).errors.some((e) => /unique/.test(e.message))).toBe(true);
   });
+
+  it("requires component ids to be unique, ignoring 0", () => {
+    const text = (id: number) => ({ type: 10, id, content: "a" });
+    const dup = validateMessage({ flags: 32768, components: [{ type: 17, components: [text(1), text(1)] }] }).errors;
+    expect(dup.some((e) => /Component id 1 is used 2 times/.test(e.message))).toBe(true);
+    const zero = validateMessage({ flags: 32768, components: [text(0), text(0), text(2)] }).errors;
+    expect(zero.some((e) => /Component id/.test(e.message))).toBe(false);
+  });
 });
