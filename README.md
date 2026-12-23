@@ -28,7 +28,7 @@ The setup configures discord-ui-mcp directly in the AI tools you already use (Cl
 
 Start a new chat and work on user-facing features for Discord as usual. It previews them as it builds them.
 
-It covers markdown, embeds, buttons and selects, Components V2 (containers, sections, text displays, thumbnails, media galleries, separators, files, collapsibles and overflow menus), modals (text inputs, selects, file uploads, radio groups, checkboxes and color pickers), slash command replies, ephemeral messages, mentions, reactions, attachments and spoilers, in every Discord theme. Sizes and colours are measured from the live Discord client. See [limitations](#limitations).
+It covers markdown, embeds, buttons and selects, Components V2 (containers, sections, text displays, thumbnails, media galleries, separators, files, collapsibles and overflow menus), modals (text inputs, selects, file uploads, radio groups, checkboxes and color pickers), slash command replies, ephemeral messages, mentions, reactions, attachments and spoilers, in every Discord theme. Sizes and colours are measured from the live Discord client.
 
 **Please take a second to [star the repo](https://github.com/jamie5w/discord-ui-mcp) so other Discord developers can find it.**
 

@@ -98,7 +98,7 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 2. Measure its structure with `__dv.dump`, and its colours in all four themes by adding probes and running `measureBaseThemes`; check the colour themes too.
 3. Implement it in `src/render/`, add tokens if needed, and expose any new input in `src/index.ts` and `src/types.ts`.
 4. Add a geometry case with Discord's rects.
-5. Document it in `docs/reference.md` (the README only lists tools and limitations).
+5. Document it in `docs/reference.md` (the README only lists what is supported).
 
 ### 7. Verify
 
