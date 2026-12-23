@@ -71,7 +71,7 @@ describe("validateMessage: overflow menus, collapsibles and thumbnail sizes", ()
   const v2 = (...components: unknown[]) => ({ flags: 32768, components }) as MessagePayload;
 
   it("accepts the new fixtures (written from Discord's docs)", async () => {
-    for (const f of ["27-overflow-menu", "28-collapsible", "29-thumbnail-sizes"]) {
+    for (const f of ["27-overflow-menu", "28-collapsible", "29-thumbnail-sizes", "30-collapsible-media"]) {
       const { input } = await loadFixture(f);
       expect(validateMessage(input.message).errors, f).toEqual([]);
     }
@@ -105,6 +105,25 @@ describe("validateMessage: overflow menus, collapsibles and thumbnail sizes", ()
     // Menu action items count toward the 40 components and their custom_ids must be unique.
     const res = validateMessage(v2({ type: 1, components: [{ type: 2, style: 1, label: "Kick", custom_id: "kick" }, menu({ components: [item("Kick")] })] }));
     expect(res.errors.some((e) => /unique/.test(e.message))).toBe(true);
+  });
+
+  it("accepts null where Discord's API does", () => {
+    const text = [{ type: 10, content: "x" }];
+    expect(paths(v2({ type: 1, components: [menu({ label: null, components: [item("X", { description: null })] })] }))).toEqual([]);
+    expect(paths(v2({ type: 24, items: [{ label: "A", description: null, components: text }] }))).toEqual([]);
+    expect(paths(v2({ type: 9, components: text, accessory: { type: 11, size: null, media: { url: "https://x.test/a.png" } } }))).toEqual([]);
+  });
+
+  it("finds duplicate component ids inside menus and collapsibles", () => {
+    const dup = (m: MessagePayload) => validateMessage(m).errors.some((e) => /Component id 7 is used 2 times/.test(e.message));
+    expect(dup(v2({ type: 10, id: 7, content: "x" }, { type: 1, components: [menu({ components: [item("X", { id: 7 })] })] }))).toBe(true);
+    expect(dup(v2({ type: 10, id: 7, content: "x" }, { type: 24, items: [{ label: "A", components: [{ type: 10, id: 7, content: "y" }] }] }))).toBe(true);
+  });
+
+  it("warns that overflow menus can't be disabled (Discord drops the field)", () => {
+    const res = validateMessage(v2({ type: 1, components: [{ ...menu({ components: [item("X")] }), disabled: true }] }));
+    expect(res.errors).toEqual([]);
+    expect(res.warnings.map((w) => w.path)).toContain("components[0].components[0].disabled");
   });
 
   it("warns that open is display only", () => {

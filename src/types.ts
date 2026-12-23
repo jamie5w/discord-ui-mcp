@@ -93,7 +93,7 @@ export interface Component {
   // media gallery (media items) / collapsible (collapsible items)
   items?: (Partial<MediaGalleryItem> & Partial<CollapsibleItem>)[];
   // thumbnail
-  size?: number;
+  size?: number | null;
   // overflow menu
   groups?: OverflowMenuGroup[];
   /** Display only (not part of the Discord API): draw the overflow menu opened. */
@@ -126,14 +126,14 @@ export interface MediaGalleryItem {
 /** One expandable item of a Collapsible (type 24). */
 export interface CollapsibleItem {
   label: string;
-  description?: string;
+  description?: string | null;
   expanded?: boolean;
   components: Component[];
 }
 
 /** A group of Menu Action Items (type 26) in an Overflow Menu (type 25). */
 export interface OverflowMenuGroup {
-  label?: string;
+  label?: string | null;
   components: Component[];
 }
 

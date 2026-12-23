@@ -176,6 +176,9 @@
       ["select-chip-bg", q("21-selects-no-placeholder", '[class*="optionTag"]'), "background-color"],
       ["container-bg", container, "background-color"],
       ["container-border", container, "border-top-color"],
+      // Open an overflow menu in 27-overflow-menu first.
+      ["menu-bg", document.querySelector('[role="menu"]'), "background-color"],
+      ["menu-border", document.querySelector('[role="menu"]'), "border-top-color"],
       ["divider", q("08-v2-showcase", '[class*="divider"]'), "border-bottom-color"],
       ["img-placeholder", document.querySelector('img[class*="imagePlaceholder"]'), "background-color"],
       ["mentioned-bg", M("14-role-mention")?.firstElementChild ?? null, "background-color"],
@@ -262,6 +265,8 @@
         const base = /theme-light/.test(html) ? "light" : "ash";
         const tokens = read(dv.tokenProbes());
         delete tokens["bg-chat"]; // computed by the renderer from the gradient
+        delete tokens["menu-bg"]; // these two are in PRESET_MODAL_TOKENS; see measureModalPresets
+        delete tokens["menu-border"];
         const id = label
           .replace(/ Theme$/, "")
           .toLowerCase()
@@ -342,11 +347,14 @@
 
   /**
    * Step 2: with a modal open, replays each captured colour theme in the page (the account is not
-   * touched) and prints PRESET_MODAL_TOKENS entries for src/theme-presets.ts.
+   * touched) and prints PRESET_MODAL_TOKENS entries for src/theme-presets.ts. With an overflow menu
+   * open instead of a modal, prints their menu-bg and menu-border.
    */
   dv.measureModalPresets = async () => {
     if (!dv.presetStyles) return "Run capturePresetStyles first.";
-    if (!document.querySelector('[role="dialog"]')) return "Open /vis-modal-choices first.";
+    const modalOpen = !!document.querySelector('[role="dialog"]');
+    if (!modalOpen && !document.querySelector('[role="menu"]')) return "Open /vis-modal-choices or an overflow menu first.";
+    const wanted = modalOpen ? ["modal-bg", "modal-scrim", "warning-border", "text-danger"] : ["menu-bg", "menu-border"];
     const html = document.documentElement;
     const els = [html, ...document.querySelectorAll('[class*="theme-"]')];
     const orig = els.map((e) => e.className);
@@ -364,7 +372,7 @@
         html.classList.add("custom-theme-background");
         style.textContent = css;
         await frame();
-        const tokens = read(dv.modalProbes().filter(([t]) => ["modal-bg", "modal-scrim", "warning-border", "text-danger"].includes(t)));
+        const tokens = read((modalOpen ? dv.modalProbes() : dv.tokenProbes()).filter(([t]) => wanted.includes(t)));
         const id = label
           .replace(/ Theme$/, "")
           .toLowerCase()

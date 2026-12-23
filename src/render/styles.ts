@@ -249,9 +249,9 @@ img.emoji{display:inline;width:1.375em;height:1.375em;vertical-align:bottom;obje
 .button.overflow{width:32px;min-width:32px;padding:0}
 .button.overflow .content{min-width:0}
 .button .overflow-icon{display:block;width:16px;height:16px}
-.overflow-popout{position:absolute;z-index:1;box-sizing:border-box;width:max-content;min-width:144px;max-width:320px;border:1px solid var(--container-border);border-radius:8px;background:var(--menu-bg);box-shadow:0 12px 24px 0 hsl(0 0% 0% / .24)}
+.overflow-popout{position:absolute;z-index:1;box-sizing:border-box;width:max-content;min-width:144px;max-width:320px;border:1px solid var(--menu-border);border-radius:8px;background:var(--menu-bg);box-shadow:0 12px 24px 0 hsl(0 0% 0% / .24)}
 .menu-scroller{padding:8px}
-.menu-group-label{padding:8px;color:var(--header-secondary);font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-group-label{padding:8px;color:var(--header-secondary);font-size:14px;font-weight:500;line-height:20px;overflow-wrap:anywhere}
 .menu-item{display:flex;padding:8px;border-radius:2px;color:var(--text-strong);font-size:14px;font-weight:500;line-height:18px;align-items:center}
 .menu-item.danger{color:var(--text-danger)}
 .menu-item.disabled{opacity:.5}

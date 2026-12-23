@@ -169,12 +169,13 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
   const checkOverflowMenu = (c: Component, p: string) => {
     if (!isV2) err(p, "Overflow menus need the IS_COMPONENTS_V2 flag (32768).");
     if (c.open !== undefined) warn(`${p}.open`, "open is display only (it draws the menu opened); remove it before sending to Discord.");
+    if (c.disabled !== undefined) warn(`${p}.disabled`, "Overflow menus have no disabled field, so Discord ignores it; disable the menu action items instead.");
     const groups = c.groups ?? [];
     if (groups.length < 1 || groups.length > 8) err(`${p}.groups`, `Overflow menus need 1-8 groups (got ${groups.length}).`);
     let items = 0;
     groups.forEach((g, i) => {
       const gp = `${p}.groups[${i}]`;
-      if (g.label !== undefined && (len(g.label) < 1 || len(g.label) > 80)) err(`${gp}.label`, "Group label must be 1-80 characters.");
+      if (g.label !== undefined && g.label !== null && (len(g.label) < 1 || len(g.label) > 80)) err(`${gp}.label`, "Group label must be 1-80 characters.");
       const kids = g.components ?? [];
       if (kids.length < 1) err(`${gp}.components`, "Overflow menu groups need at least one menu action item.");
       kids.forEach((k, j) => {
@@ -188,7 +189,7 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
         const style = k.style ?? MenuActionItemStyle.Default;
         if (style < 1 || style > 3) err(`${kp}.style`, "Menu action item style must be 1 (default), 2 (danger) or 3 (link).");
         if (!k.label || len(k.label) > 80) err(`${kp}.label`, "Menu action item label must be 1-80 characters.");
-        if (k.description !== undefined && (len(k.description) < 1 || len(k.description) > 100))
+        if (k.description !== undefined && k.description !== null && (len(k.description) < 1 || len(k.description) > 100))
           err(`${kp}.description`, "Menu action item description must be 1-100 characters.");
         if (style === MenuActionItemStyle.Link) {
           if (!k.url) err(`${kp}.url`, "Link menu action items need a url.");
@@ -256,7 +257,7 @@ export function validateMessage(msg: MessagePayload): ValidationResult {
             if (!c.accessory.media?.url) err(`${p}.accessory.media.url`, "Thumbnails need media.url.");
             if (len(c.accessory.description) > 1024) err(`${p}.accessory.description`, "description is longer than 1024 characters.");
             const size = c.accessory.size;
-            if (size !== undefined && (!Number.isInteger(size) || size < 0 || size > 4))
+            if (size !== undefined && size !== null && (!Number.isInteger(size) || size < 0 || size > 4))
               err(`${p}.accessory.size`, "size must be 0 (large responsive), 1 (large), 2 (medium responsive), 3 (medium) or 4 (small).");
           } else err(`${p}.accessory`, "Section accessories must be a button, a thumbnail or an overflow menu.");
         }

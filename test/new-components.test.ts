@@ -174,4 +174,33 @@ describe.skipIf(fontsMissing)("opened overflow menus match the Discord client", 
     close(items[1], [481, 198, 126, 52]);
     close(items[2], [481, 250, 126, 34]);
   });
+
+  // Discord drew this menu above its button for lack of room, so its rects are relative to the menu.
+  it("long text: group labels and descriptions wrap, item labels are cut off, at most 320px wide", { timeout: 60000 }, async () => {
+    const [[pop], items, [label], [sep]] = await li(
+      (m) =>
+        void (m.message.components![1].components![2] = {
+          type: 25,
+          open: true,
+          groups: [
+            {
+              label: "A group label that is long enough to need more than one line or be cut off",
+              components: [
+                { type: 26, custom_id: "a", label: "A very long menu action item label that will not fit in the menu at all, surely", description: "A long description that is close to the limit of one hundred characters so it has to wrap" },
+                { type: 26, custom_id: "b", label: "Delete", style: 2, description: "This cannot be undone", emoji: { name: "🔥" } },
+              ],
+            },
+            { components: [{ type: 26, style: 3, label: "Docs", url: "https://discord.com/developers/docs", description: "Opens a page", disabled: true }] },
+          ],
+        }),
+      [".overflow-popout", ".menu-item", ".menu-group-label", ".menu-separator"],
+    );
+    const rel = (r: number[]) => [r[0] - pop[0], r[1] - pop[1], r[2], r[3]];
+    close(pop.slice(2), [320, 263]);
+    close(rel(label), [9, 9, 302, 56]);
+    close(rel(items[0]), [9, 65, 302, 68]);
+    close(rel(items[1]), [9, 133, 302, 52]);
+    close(rel(sep), [9, 193, 302, 1]);
+    close(rel(items[2]), [9, 202, 302, 52]);
+  });
 });

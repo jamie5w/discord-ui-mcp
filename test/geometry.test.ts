@@ -400,6 +400,31 @@ const CASES: Case[] = [
       [".v2-thumbnail", 4, [251, 367, 40, 40]],
     ],
   },
+  {
+    fixture: "30-collapsible-media",
+    grouped: true,
+    li: [1264, 1691],
+    expect: [
+      [".v2-collapsible", 0, [72, 4, 600, 1515]],
+      [".collapsible-item", 0, [89, 21, 566, 315]],
+      [".collapsible-body", 0, [89, 39, 566, 288]],
+      [".tile", 0, [89, 47, 281, 280]],
+      [".tile", 1, [374, 47, 281, 280]],
+      [".collapsible-item", 1, [89, 336, 566, 719]],
+      [".tile", 2, [89, 386, 566, 280]],
+      [".tile", 3, [89, 670, 186, 186]],
+      [".tile", 8, [469, 860, 186, 186]],
+      [".collapsible-item", 2, [89, 1055, 566, 447]],
+      [".collapsible-body", 2, [89, 1081, 566, 421]],
+      [".tile", 9, [89, 1089, 566, 318.8]],
+      [".v2-separator", 0, [89, 1418.8, 566, 1]],
+      [".file-card", 0, [89, 1427.8, 432, 74]],
+      [".v2-container", 0, [72, 1527, 600, 160]],
+      [".v2-thumbnail", 0, [595, 1570, 60, 60]],
+      [".spoiler-warning", 0, [581.6, 1584.5, 86.8, 31]],
+      [".button.overflow", 0, [157, 1638, 32, 32]],
+    ],
+  },
 ];
 
 const fontsMissing = !!(await loadFontCss()).warning;
