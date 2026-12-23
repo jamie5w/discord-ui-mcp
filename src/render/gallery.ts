@@ -59,9 +59,14 @@ export const GALLERY_LAYOUT_SCRIPT = `
 for (const g of document.querySelectorAll('.gallery')) {
   const single = g.querySelector('.single img');
   if (single && single.naturalWidth) {
-    const r = single.getBoundingClientRect();
-    single.style.width = Math.round(r.width) + 'px';
-    single.style.height = Math.round(r.height) + 'px';
+    // Discord fits the image into the gallery's maximum size in whole pixels, then scales that down
+    // when there is less room (566x318.85 for a 640x360 image in a container, from 600x338).
+    const k = Math.min(1, parseFloat(g.style.maxWidth) / single.naturalWidth, 350 / single.naturalHeight);
+    const w = Math.round(single.naturalWidth * k), h = Math.round(single.naturalHeight * k);
+    const room = single.getBoundingClientRect().width;
+    const shown = room + 0.5 >= w ? w : room;
+    single.style.width = shown + 'px';
+    single.style.height = (shown * h) / w + 'px';
   }
   // Two items: square tiles, at most 280px tall (273px in a 550px attachment gallery).
   const pair = g.dataset.count === '2' && g.querySelector('.row2');

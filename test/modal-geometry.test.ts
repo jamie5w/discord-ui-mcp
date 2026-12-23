@@ -37,6 +37,26 @@ const paragraph = (value: string): ModalPayload => ({
 
 const CASES: Case[] = [
   {
+    name: "06-color-picker",
+    fixture: "06-color-picker",
+    box: [480, 556],
+    expect: [
+      [".m-components > *", 0, [25, 159, 430, 96]],
+      [".m-components > *", 1, [25, 279, 430, 96]],
+      [".m-components > *", 2, [25, 399, 430, 68]],
+      [".m-color", 0, [25, 215, 430, 40]],
+      [".m-color", 1, [25, 335, 430, 40]],
+      [".m-color", 2, [25, 427, 430, 40]],
+      [".m-swatch", 0, [38, 225, 20, 20]],
+      [".m-swatch", 1, [38, 345, 20, 20]],
+      [".m-color-value", 0, [66, 225, 348, 20]],
+      [".m-color-value", 2, [66, 437, 324, 20]],
+      [".m-color-clear svg", 0, [398, 439, 16, 16]],
+      [".m-color-chevron svg", 0, [424, 225, 20, 20]],
+      [".m-color-chevron svg", 2, [424, 437, 20, 20]],
+    ],
+  },
+  {
     name: "01-text-inputs",
     fixture: "01-text-inputs",
     expect: [

@@ -5,6 +5,7 @@ import { BASE_CSS, MODAL_CSS, themeCss } from "./styles.js";
 import { renderModalBox, MODAL_LAYOUT_SCRIPT, type ModalOptions } from "./modal.js";
 import { renderMessage } from "./message.js";
 import { GALLERY_LAYOUT_SCRIPT } from "./gallery.js";
+import { COLLAPSIBLE_LAYOUT_SCRIPT, OVERFLOW_LAYOUT_SCRIPT, SECTION_LAYOUT_SCRIPT } from "./components.js";
 import { screenshotHtml } from "./browser.js";
 import type { RenderContext } from "./markdown.js";
 import { esc } from "./util.js";
@@ -86,7 +87,10 @@ async function buildItems(messages: RenderMessageInput[], options: RenderOptions
   return { items: `<ol class="messages">${items.join("")}</ol>`, fontCss: fonts.css, warnings };
 }
 
-function page(fontCss: string, themeStyles: string, body: string, extraCss = "", layoutScript = GALLERY_LAYOUT_SCRIPT): string {
+/** Order matters: galleries need the section widths, collapsibles the gallery heights, and opened menus the final positions. */
+const MESSAGE_LAYOUT_SCRIPT = SECTION_LAYOUT_SCRIPT + GALLERY_LAYOUT_SCRIPT + COLLAPSIBLE_LAYOUT_SCRIPT + OVERFLOW_LAYOUT_SCRIPT;
+
+function page(fontCss: string, themeStyles: string, body: string, extraCss = "", layoutScript = MESSAGE_LAYOUT_SCRIPT): string {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>${fontCss}</style><style>${themeStyles}</style><style>${BASE_CSS}${extraCss}</style></head>
 <body>${body}
 <script>window.__layout = () => {${layoutScript}};</script></body></html>`;

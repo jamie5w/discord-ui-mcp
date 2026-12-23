@@ -1,0 +1,33 @@
+{
+  "description": "Overflow menus: in an action row beside buttons (Discord's docs example) and as a section accessory",
+  "message": {
+    "flags": 32768,
+    "components": [
+      { "type": 10, "content": "User Anthony has violated the law of the server. Choose an action." },
+      { "type": 1, "components": [
+        { "type": 2, "style": 1, "label": "Mute", "custom_id": "mute" },
+        { "type": 2, "style": 2, "label": "Warn", "custom_id": "warn" },
+        { "type": 25, "groups": [
+          { "label": "Additional Actions", "components": [
+            { "type": 26, "custom_id": "kick", "label": "Kick", "style": 1 },
+            { "type": 26, "custom_id": "ban", "label": "Ban", "style": 2 }
+          ]},
+          { "components": [
+            { "type": 26, "label": "View History", "style": 3, "url": "https://discord.com/developers/docs" }
+          ]}
+        ]}
+      ]},
+      { "type": 17, "components": [
+        { "type": 9, "components": [ { "type": 10, "content": "### Server settings\nMore actions are in the menu." } ],
+          "accessory": { "type": 25, "groups": [
+            { "components": [
+              { "type": 26, "custom_id": "edit", "label": "Edit", "emoji": { "name": "✏️" } },
+              { "type": 26, "custom_id": "archive", "label": "Archive", "description": "Hide it from the list", "disabled": true },
+              { "type": 26, "custom_id": "delete", "label": "Delete", "style": 2 }
+            ]}
+          ]}
+        }
+      ]}
+    ]
+  }
+}

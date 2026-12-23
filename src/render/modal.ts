@@ -6,7 +6,7 @@
 import { ComponentType, type Component, type ModalPayload } from "../types.js";
 import { esc, defaultAvatarUrl } from "./util.js";
 import { renderMarkdown, type RenderContext } from "./markdown.js";
-import { renderSelect } from "./components.js";
+import { renderSelect, renderColorPicker } from "./components.js";
 
 export interface ModalOptions {
   /** The app the modal belongs to: its name is in the submission warning, its icon in the header. */
@@ -69,6 +69,7 @@ function control(c: Component, ctx: RenderContext, opts: ModalOptions): string {
   if (SELECTS.has(c.type)) return renderSelect(c, ctx.mentions, true);
   if (c.type === ComponentType.FileUpload) return fileUpload(c, opts.upload_limit ?? "20 MB");
   if (c.type === ComponentType.RadioGroup) return `<div class="m-group">${((c.options ?? []) as Option[]).map((o) => option("radio", o)).join("")}</div>`;
+  if (c.type === ComponentType.ColorPicker) return renderColorPicker(c);
   if (c.type === ComponentType.CheckboxGroup) return `<div class="m-group">${((c.options ?? []) as Option[]).map((o) => option("check", o)).join("")}</div>`;
   return "";
 }

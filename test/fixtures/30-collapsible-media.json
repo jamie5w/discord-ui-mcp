@@ -1,0 +1,55 @@
+{
+  "description": "Media, files and controls inside expanded collapsible items, at the top level and in a container",
+  "files": [
+    { "name": "gradient.png", "path": "assets/gradient.png" },
+    { "name": "checker.png", "path": "assets/checker.png" },
+    { "name": "notes.txt", "path": "assets/notes.txt" }
+  ],
+  "message": {
+    "flags": 32768,
+    "attachments": [
+      { "id": 0, "filename": "gradient.png" },
+      { "id": 1, "filename": "checker.png" },
+      { "id": 2, "filename": "notes.txt" }
+    ],
+    "components": [
+      { "type": 24, "items": [
+        { "label": "Two images", "expanded": true, "components": [
+          { "type": 12, "items": [
+            { "media": { "url": "attachment://gradient.png" } },
+            { "media": { "url": "attachment://checker.png" } }
+          ]}
+        ]},
+        { "label": "Seven images", "description": "One wide image and two rows of squares", "expanded": true, "components": [
+          { "type": 12, "items": [
+            { "media": { "url": "attachment://gradient.png" } },
+            { "media": { "url": "attachment://checker.png" } },
+            { "media": { "url": "attachment://checker.png" } },
+            { "media": { "url": "attachment://checker.png" } },
+            { "media": { "url": "attachment://checker.png" } },
+            { "media": { "url": "attachment://checker.png" } },
+            { "media": { "url": "attachment://checker.png" } }
+          ]}
+        ]},
+        { "label": "One image", "expanded": true, "components": [
+          { "type": 12, "items": [ { "media": { "url": "attachment://gradient.png" } } ] },
+          { "type": 14, "divider": true, "spacing": 1 },
+          { "type": 13, "file": { "url": "attachment://notes.txt" } }
+        ]}
+      ]},
+      { "type": 17, "components": [
+        { "type": 24, "items": [
+          { "label": "Section and controls", "expanded": true, "components": [
+            { "type": 9, "components": [ { "type": 10, "content": "### Season pass\nEnds on Friday." } ],
+              "accessory": { "type": 11, "size": 3, "spoiler": true, "media": { "url": "attachment://checker.png" } }
+            },
+            { "type": 1, "components": [
+              { "type": 2, "style": 1, "label": "Join", "custom_id": "join" },
+              { "type": 25, "groups": [ { "components": [ { "type": 26, "label": "Leave", "custom_id": "leave", "style": 2 } ] } ] }
+            ]}
+          ]}
+        ]}
+      ]}
+    ]
+  }
+}

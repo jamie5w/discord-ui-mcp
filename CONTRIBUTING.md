@@ -132,7 +132,7 @@ In the pull request, say which Discord build you measured (Settings, scroll to t
 3. Implement it in `src/render/`, adding theme tokens if needed, and expose any new input in `src/index.ts` and `src/types.ts`.
 4. Add a geometry case with the rects you measured in Discord.
 5. Add validation rules to `src/validate.ts` if Discord enforces limits on it.
-6. Document it in `docs/reference.md`, and remove it from the README's limitations if it was listed there.
+6. Document it in `docs/reference.md`.
 
 ## Things that catch people out
 

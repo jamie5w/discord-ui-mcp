@@ -45,7 +45,14 @@ const componentSchema = z
 			.number()
 			.int()
 			.describe(
-				"Component type: 1 action row, 2 button, 3-8 selects, 4 text input, 9 section, 10 text display, 11 thumbnail, 12 media gallery, 13 file, 14 separator, 17 container, 18 label, 19 file upload, 21 radio group, 22 checkbox group, 23 checkbox",
+				"Component type: 1 action row, 2 button, 3-8 selects, 4 text input, 9 section, 10 text display, 11 thumbnail (size 0-4), 12 media gallery, 13 file, 14 separator, 17 container, " +
+					"18 label, 19 file upload, 21 radio group, 22 checkbox group, 23 checkbox, 24 collapsible, 25 overflow menu, 26 menu action item, 28 color picker. " +
+					"Thumbnail size: 0 large responsive (default), 1 large, 2 medium responsive, 3 medium, 4 small. " +
+					"Collapsible: items (1-10), each with label, optional description, expanded (default false) and components; top level or in a container. " +
+					"Overflow menu: groups (1-8), each with an optional label and components (menu action items, at most 8 in the whole menu); in an action row or as a section accessory. " +
+					"Add open: true to preview it opened, and remove it before sending, as it isn't part of Discord's API. " +
+					"Menu action item: label, style (1 default, 2 danger, 3 link), custom_id (or url for links), optional description, emoji and disabled. " +
+					"Color picker (modals, in a label): custom_id, optional required (default true) and default (an RGB integer).",
 			),
 	})
 	.describe(
@@ -367,7 +374,7 @@ const modalSchema = z
 			.array(componentSchema)
 			.describe(
 				"1-5 components: Text Display (10), or Label (18) with label, optional description and one component: text input (4), " +
-					"select (3, 5-8), file upload (19), radio group (21), checkbox group (22) or checkbox (23). A text input in an action row (1) still works but is deprecated.",
+					"select (3, 5-8), file upload (19), radio group (21), checkbox group (22), checkbox (23) or color picker (28). A text input in an action row (1) still works but is deprecated.",
 			),
 	})
 	.describe(
@@ -529,7 +536,11 @@ Use it whenever you build or change Discord UI that users will see, even if the 
 
 For each key aspect of the user interface, render a preview in light and dark mode with realistic content. Then critique the image with the objective of improving visual appeal and ease of use, and render again. Once you believe the user will be ecstatic with the design, share the latest previews with them, with links to the image files.
 
-Newer components may not be supported by every Discord library yet. Check that the user's library supports them; if not, tell the user and use an approach it supports, or suggest upgrading if a newer version does.`;
+Supported components:
+- Messages: action rows, buttons, string, user, role, mentionable and channel selects, containers, sections, text displays, thumbnails, media galleries, files, separators, collapsibles, and overflow menus with menu action items.
+- Modals: labels, text displays, text inputs, string, user, role, mentionable and channel selects, file uploads, radio groups, checkbox groups, checkboxes and color pickers.
+
+Some of these are newer than your training data and may not be supported by every Discord library yet. Check that the user's library supports the ones you use; if not, tell the user and use an approach it supports, or suggest upgrading if a newer version does.`;
 
 /** Appended to every render result so the loop continues even in clients that don't show the server instructions. */
 const RENDER_NEXT_STEP =
@@ -549,7 +560,7 @@ server.registerTool(
 			"a message, embed or component layout a Discord user will see, even if the user didn't ask. Critique each render and refine the design, " +
 			"then show the user the final PNG (its saved path is in the result). " +
 			"Pass the exact API payload: content with Discord markdown, embeds, buttons and selects, Components V2 (containers, sections, " +
-			"text displays, media galleries, separators, files), attachments, and ephemeral or slash command replies. Several messages render as a " +
+			"text displays, media galleries, separators, files, collapsibles, overflow menus), attachments, and ephemeral or slash command replies. Several messages render as a " +
 			"channel, grouping consecutive messages by the same author. Pass several themes or widths to compare them side by side in one grid. " +
 			"Also reports anything Discord would reject. For modals, use render_modal.",
 		inputSchema: {
@@ -642,7 +653,7 @@ server.registerTool(
 			"Use it whenever you build or change a modal, even if the user didn't ask. Critique each render and refine the design, then show the " +
 			"user the final PNG (its saved path is in the result). It draws the " +
 			"title, app icon, Discord's submission warning, text displays, labels with text inputs, selects, file uploads, radio groups, checkbox " +
-			"groups and checkboxes, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
+			"groups, checkboxes and color pickers, and the Cancel/Submit buttons. Pass the exact data of the type 9 response. Show validation errors with errors. " +
 			"Pass several themes to compare them side by side. Also reports anything Discord would reject.",
 		inputSchema: {
 			modal: modalSchema,

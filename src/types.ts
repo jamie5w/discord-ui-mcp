@@ -35,9 +35,18 @@ export const ComponentType = {
   RadioGroup: 21,
   CheckboxGroup: 22,
   Checkbox: 23,
+  Collapsible: 24,
+  OverflowMenu: 25,
+  MenuActionItem: 26,
+  ColorPicker: 28,
 } as const;
 
 export const ButtonStyle = { Primary: 1, Secondary: 2, Success: 3, Danger: 4, Link: 5, Premium: 6 } as const;
+
+export const MenuActionItemStyle = { Default: 1, Danger: 2, Link: 3 } as const;
+
+/** Thumbnail sizes. The responsive ones shrink a step when the message has less room. */
+export const ThumbnailSize = { LargeResponsive: 0, Large: 1, MediumResponsive: 2, Medium: 3, Small: 4 } as const;
 
 export interface PartialEmoji {
   id?: string | null;
@@ -81,8 +90,14 @@ export interface Component {
   file?: UnfurledMedia;
   description?: string | null;
   spoiler?: boolean;
-  // media gallery
-  items?: { media: UnfurledMedia; description?: string | null; spoiler?: boolean }[];
+  // media gallery (media items) / collapsible (collapsible items)
+  items?: (Partial<MediaGalleryItem> & Partial<CollapsibleItem>)[];
+  // thumbnail
+  size?: number | null;
+  // overflow menu
+  groups?: OverflowMenuGroup[];
+  /** Display only (not part of the Discord API): draw the overflow menu opened. */
+  open?: boolean;
   // separator
   divider?: boolean;
   spacing?: number;
@@ -97,9 +112,29 @@ export interface Component {
   max_length?: number;
   // file upload (modal)
   file_types?: string[];
-  // checkbox (modal)
-  default?: boolean;
+  // checkbox (modal): boolean; color picker (modal): RGB integer
+  default?: boolean | number;
   [key: string]: unknown;
+}
+
+export interface MediaGalleryItem {
+  media: UnfurledMedia;
+  description?: string | null;
+  spoiler?: boolean;
+}
+
+/** One expandable item of a Collapsible (type 24). */
+export interface CollapsibleItem {
+  label: string;
+  description?: string | null;
+  expanded?: boolean;
+  components: Component[];
+}
+
+/** A group of Menu Action Items (type 26) in an Overflow Menu (type 25). */
+export interface OverflowMenuGroup {
+  label?: string | null;
+  components: Component[];
 }
 
 /** A modal, as in the data of a MODAL (type 9) interaction response. */
