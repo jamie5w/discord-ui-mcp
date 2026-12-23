@@ -97,7 +97,7 @@ img{display:block}
 .markup .spoiler{border-radius:4px;background:var(--spoiler-bg)}
 .markup .spoiler .spoiler-inner{color:transparent}
 .markup .spoiler .spoiler-inner *{opacity:0}
-.markup .spoiler.revealed{background:var(--ts-bg)}
+.markup .spoiler.revealed{background:var(--spoiler-revealed-bg)}
 .markup .spoiler.revealed .spoiler-inner{color:inherit}
 .markup .spoiler.revealed .spoiler-inner *{opacity:1}
 .emoji-container{display:inline-block}
@@ -158,7 +158,19 @@ img.emoji{display:inline;width:1.375em;height:1.375em;vertical-align:bottom;obje
 .gallery .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .gallery .grid3{display:grid;gap:4px}
 .gallery .grid3 .tile{aspect-ratio:1/1}
-.gallery .spoiler-tile img{filter:blur(44px)}
+.gallery .spoiler-tile{background:none}
+.gallery .spoiler-tile>.spoiler-box{display:flex;flex:1 1 0%;align-self:stretch;width:auto;min-width:0}
+.gallery .spoiler-tile .spoiler-content{display:flex;flex:1 1 0%;min-width:0}
+.gallery .single .spoiler-tile>.spoiler-box,.gallery .single .spoiler-tile .spoiler-content{display:block}
+
+/* ---------- spoilered media, files and containers ---------- */
+.spoiler-box{position:relative;width:fit-content;max-width:100%;border-radius:8px;filter:blur(0px);background:var(--spoiler-bg);overflow:hidden;box-shadow:#00000014 .5px .5px 1px 1px}
+.spoiler-box.stretch{width:auto}
+.spoiler-box .spoiler-warning{position:absolute;left:50%;top:50%;z-index:1;padding:8px 12px;border-radius:20px;background:var(--spoiler-warning-bg);color:var(--spoiler-warning-fg);font-size:15px;font-weight:600;line-height:15px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;transform:translate(-50%,-50%)}
+.spoiler-box .spoiler-content>img{display:block}
+.spoiler-box .spoiler-content.blur{filter:blur(44px)}
+.spoiler-box .spoiler-content.hide{opacity:0}
+.spoiler-box.revealed{background:var(--spoiler-revealed-bg);overflow:visible;box-shadow:none}
 
 /* ---------- legacy components ---------- */
 .components{display:flex;flex-direction:column;gap:6px}
@@ -218,7 +230,6 @@ img.emoji{display:inline;width:1.375em;height:1.375em;vertical-align:bottom;obje
 .sizer{height:0;max-width:100%}
 .v2-container{display:flex;position:relative;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--container-border);border-radius:8px;background:var(--container-bg);overflow:hidden}
 .v2-container.accent::before{content:"";position:absolute;top:0;left:0;bottom:0;width:4px;background:var(--accent)}
-.v2-container.spoiler>*{filter:blur(44px)}
 .v2-text{font-size:16px;line-height:22px;color:var(--text-default);white-space:break-spaces;overflow-wrap:anywhere;min-width:0}
 .v2-container .v2-text{font-size:14px;line-height:19.25px}
 .v2-text h1:first-child,.v2-text h2:first-child,.v2-text h3:first-child{margin-top:0}

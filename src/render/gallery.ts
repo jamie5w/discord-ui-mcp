@@ -2,13 +2,14 @@
  * Discord's media mosaic layouts (Components V2 media galleries, merged embed
  * images, image attachments). Measured layouts by item count:
  *   1: single image, natural aspect, max 350px tall
- *   2: two tiles, 280px tall          3: one large + two stacked, 350px tall
+ *   2: two square tiles, at most 280px tall (273px at 550px)   3: one large + two stacked, 350px tall
  *   4: 2x2 grid                       5: 2 (280px) + row of 3 squares
  *   6: 3x2 squares                    7: 1 (280px) + 3x2 squares
  *   8: 2 (280px) + 3x2 squares        9: 3x3 squares        10: 1 (280px) + 3x3
  * Square sizes are floor((width - 8) / 3), applied by the in-page layout script.
  */
 import { esc } from "./util.js";
+import { spoilerBox } from "./spoiler.js";
 
 export interface GalleryItem {
   url: string;
@@ -16,16 +17,13 @@ export interface GalleryItem {
   spoiler?: boolean;
 }
 
-function tile(item: GalleryItem): string {
-  return `<div class="tile${item.spoiler ? " spoiler-tile" : ""}"><img src="${esc(item.url)}" alt="${esc(item.description ?? "Image")}"></div>`;
-}
-
-function section(cls: string, items: GalleryItem[], extraStyle = ""): string {
-  return `<div class="section ${cls}"${extraStyle ? ` style="${extraStyle}"` : ""}>${items.map(tile).join("")}</div>`;
-}
-
-/** maxWidth: 600 for Components V2, 550 for embeds and attachments. */
-export function renderGallery(items: GalleryItem[], maxWidth: number): string {
+/** maxWidth: 600 for Components V2, 550 for embeds and attachments. revealed: show spoilered items. */
+export function renderGallery(items: GalleryItem[], maxWidth: number, revealed = false): string {
+  const tile = (item: GalleryItem): string => {
+    const img = `<img src="${esc(item.url)}" alt="${esc(item.description ?? "Image")}">`;
+    return item.spoiler ? `<div class="tile spoiler-tile">${spoilerBox(img, revealed)}</div>` : `<div class="tile">${img}</div>`;
+  };
+  const section = (cls: string, its: GalleryItem[]): string => `<div class="section ${cls}">${its.map(tile).join("")}</div>`;
   const n = Math.min(items.length, 10);
   const it = items.slice(0, n);
   const ar2 = (((maxWidth - 4) / 2) / 173).toFixed(5);
@@ -65,6 +63,9 @@ for (const g of document.querySelectorAll('.gallery')) {
     single.style.width = Math.round(r.width) + 'px';
     single.style.height = Math.round(r.height) + 'px';
   }
+  // Two items: square tiles, at most 280px tall (273px in a 550px attachment gallery).
+  const pair = g.dataset.count === '2' && g.querySelector('.row2');
+  if (pair) pair.style.height = Math.min(280, pair.querySelector('.tile').getBoundingClientRect().width) + 'px';
   const grid = g.querySelector('.grid3');
   if (!grid) continue;
   const w = g.getBoundingClientRect().width;

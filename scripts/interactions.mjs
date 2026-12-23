@@ -33,7 +33,7 @@ const API = "https://discord.com/api/v10";
 async function api(method, path, body) {
   const res = await fetch(API + path, {
     method,
-    headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", "User-Agent": "DiscordBot (discord-visualiser-mcp, 0.1)" },
+    headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json", "User-Agent": "DiscordBot (discord-ui-mcp, 0.1)" },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return {};
@@ -82,7 +82,7 @@ ws.addEventListener("message", async (ev) => {
   if (s != null) seq = s;
   if (op === 10) {
     heartbeat = setInterval(() => send(1, seq), d.heartbeat_interval);
-    send(2, { token, intents: 0, properties: { os: process.platform, browser: "discord-visualiser-mcp", device: "discord-visualiser-mcp" } });
+    send(2, { token, intents: 0, properties: { os: process.platform, browser: "discord-ui-mcp", device: "discord-ui-mcp" } });
   } else if (op === 0 && t === "READY") {
     console.error(`connected as ${d.user.username}; waiting for commands`);
   } else if (op === 0 && t === "INTERACTION_CREATE") {

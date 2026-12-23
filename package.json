@@ -1,48 +1,66 @@
 {
-  "name": "discord-visualiser-mcp",
-  "version": "0.1.0",
-  "private": true,
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/deluxejamie/discord-visualiser-mcp.git"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
-  "scripts": {
-    "build": "tsc",
-    "start": "node dist/index.js",
-    "dev": "tsx src/index.ts",
-    "fetch-fonts": "node scripts/fetch-fonts.mjs",
-    "send-fixtures": "node scripts/send-fixtures.mjs",
-    "interactions": "node scripts/interactions.mjs",
-    "test": "vitest run",
-    "render": "tsx scripts/render-fixtures.ts"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@twemoji/api": "^17.0.3",
-    "pixelmatch": "^8.0.0",
-    "playwright-core": "^1.66.0",
-    "pngjs": "^7.0.0",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/pngjs": "^6.0.5",
-    "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
-  },
-  "description": "MCP server that renders Discord messages, embeds and components (including Components V2) to images that match the Discord client.",
-  "bin": {
-    "discord-visualiser-mcp": "dist/index.js"
-  },
-  "files": [
-    "dist",
-    "scripts/fetch-fonts.mjs",
-    "NOTICE"
-  ]
+	"name": "discord-ui-mcp",
+	"version": "0.2.2",
+	"description": "MCP server that renders Discord messages, embeds and components (including Components V2) to images that match the Discord client.",
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"discord",
+		"discord-bot",
+		"components-v2",
+		"embeds",
+		"renderer",
+		"preview"
+	],
+	"license": "MIT",
+	"homepage": "https://github.com/jamie5w/discord-ui-mcp#readme",
+	"bugs": {
+		"url": "https://github.com/jamie5w/discord-ui-mcp/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/jamie5w/discord-ui-mcp.git"
+	},
+	"type": "module",
+	"bin": {
+		"discord-ui-mcp": "dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"NOTICE"
+	],
+	"engines": {
+		"node": ">=20.12"
+	},
+	"scripts": {
+		"build": "tsc",
+		"start": "node dist/cli.js serve",
+		"dev": "tsx src/cli.ts serve",
+		"fetch-fonts": "tsx src/cli.ts fetch-fonts",
+		"send-fixtures": "node scripts/send-fixtures.mjs",
+		"interactions": "node scripts/interactions.mjs",
+		"test": "vitest run",
+		"render": "tsx scripts/render-fixtures.ts",
+		"compare": "tsx scripts/compare.ts",
+		"clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+		"setup": "tsx src/cli.ts init",
+		"prepack": "npm run clean && npm run build"
+	},
+	"dependencies": {
+		"@clack/core": "^1.6.0",
+		"@clack/prompts": "^1.9.0",
+		"@modelcontextprotocol/sdk": "^1.32.2",
+		"@twemoji/api": "^17.0.3",
+		"playwright-core": "^1.66.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"@types/pngjs": "^6.0.5",
+		"pixelmatch": "^8.0.0",
+		"pngjs": "^7.0.0",
+		"tsx": "^4.23.16",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	}
 }

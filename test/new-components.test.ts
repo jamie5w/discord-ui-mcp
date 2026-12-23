@@ -45,7 +45,7 @@ async function measure(messages: RenderMessageInput[], width: number, selectors:
 
 describe("thumbnail sizes", () => {
   it("renders 85, 85, 60, 60 and 40px in a wide chat, and shrinks the responsive sizes in a narrow one", { timeout: 60000 }, async () => {
-    const { input, context } = await loadFixture("26-thumbnail-sizes");
+    const { input, context } = await loadFixture("29-thumbnail-sizes");
     const wide = await measure([input], 800, [".v2-thumbnail img"], context);
     expect(wide[".v2-thumbnail img"].map((r) => r.w)).toEqual([85, 85, 60, 60, 40]);
     expect(wide[".v2-thumbnail img"].map((r) => r.h)).toEqual([85, 85, 60, 60, 40]);
@@ -58,7 +58,7 @@ describe("thumbnail sizes", () => {
 
 describe("overflow menus", () => {
   it("draws a 32px square button beside the other buttons and as a section accessory", { timeout: 60000 }, async () => {
-    const { input, context } = await loadFixture("24-overflow-menu");
+    const { input, context } = await loadFixture("27-overflow-menu");
     const r = await measure([input], 800, [".button.overflow", ".action-row .button", ".overflow-popout"], context);
     expect(r[".button.overflow"]).toHaveLength(2);
     for (const b of r[".button.overflow"]) expect([b.w, b.h]).toEqual([32, 32]);
@@ -69,7 +69,7 @@ describe("overflow menus", () => {
   });
 
   it("draws an opened menu 8px below its button, outside the container, and grows the image to fit it", { timeout: 60000 }, async () => {
-    const { input, context } = await loadFixture("24-overflow-menu");
+    const { input, context } = await loadFixture("27-overflow-menu");
     const closed = await measure([input], 800, [], context);
     const msg = structuredClone(input);
     const comps = msg.message.components!;
@@ -96,7 +96,7 @@ describe("overflow menus", () => {
 
 describe("collapsibles", () => {
   it("shows the components of expanded items only", { timeout: 60000 }, async () => {
-    const { input, context } = await loadFixture("25-collapsible");
+    const { input, context } = await loadFixture("28-collapsible");
     const { html } = await buildHtml([input], { context });
     expect(html.match(/class="collapsible-item/g)).toHaveLength(4);
     expect(html.match(/class="collapsible-item expanded"/g)).toHaveLength(2);
@@ -134,7 +134,7 @@ const fontsMissing = !!(await loadFontCss()).warning;
 
 describe.skipIf(fontsMissing)("opened overflow menus match the Discord client", () => {
   const li = async (open: (input: RenderMessageInput) => void, selectors: string[]) => {
-    const { input, context } = await loadFixture("24-overflow-menu");
+    const { input, context } = await loadFixture("27-overflow-menu");
     const msg = structuredClone(input);
     open(msg);
     const { html } = await buildHtml([{ ...msg, grouped: false }], { theme: "ash", width: 1264, locale: "en-GB", time_zone: "UTC", now: "2026-12-17T12:00:00Z", context });

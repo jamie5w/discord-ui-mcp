@@ -4,7 +4,7 @@ let browserPromise: Promise<Browser> | undefined;
 
 /**
  * Launches Chromium once and reuses it. Tries, in order:
- *   1. DISCORD_VISUALISER_CHROME (path to a Chrome/Chromium executable)
+ *   1. DISCORD_UI_CHROME (path to a Chrome/Chromium executable)
  *   2. installed Google Chrome, 3. installed Microsoft Edge,
  *   4. Playwright's own Chromium (`npx playwright install chromium`).
  * Discord's desktop and web clients run on Chromium, so text shaping and
@@ -18,19 +18,23 @@ export function getBrowser(): Promise<Browser> {
   return browserPromise;
 }
 
-async function launch(): Promise<Browser> {
-  const args = ["--hide-scrollbars"];
-  const errors: string[] = [];
-  const exe = process.env.DISCORD_VISUALISER_CHROME;
-  const attempts: (() => Promise<Browser>)[] = [
-    ...(exe ? [() => chromium.launch({ executablePath: exe, args })] : []),
-    () => chromium.launch({ channel: "chrome", args }),
-    () => chromium.launch({ channel: "msedge", args }),
-    () => chromium.launch({ args }),
+/** The browsers to try, in order, each with a name for messages. */
+export function browserCandidates(args: string[] = ["--hide-scrollbars"]): { name: string; launch: () => Promise<Browser> }[] {
+  // DISCORD_VISUALISER_CHROME is the name from before the project was renamed.
+  const exe = process.env.DISCORD_UI_CHROME ?? process.env.DISCORD_VISUALISER_CHROME;
+  return [
+    ...(exe ? [{ name: `DISCORD_UI_CHROME (${exe})`, launch: () => chromium.launch({ executablePath: exe, args }) }] : []),
+    { name: "Google Chrome", launch: () => chromium.launch({ channel: "chrome", args }) },
+    { name: "Microsoft Edge", launch: () => chromium.launch({ channel: "msedge", args }) },
+    { name: "Playwright's Chromium", launch: () => chromium.launch({ args }) },
   ];
-  for (const attempt of attempts) {
+}
+
+async function launch(): Promise<Browser> {
+  const errors: string[] = [];
+  for (const candidate of browserCandidates()) {
     try {
-      const b = await attempt();
+      const b = await candidate.launch();
       b.on("disconnected", () => (browserPromise = undefined));
       return b;
     } catch (err) {
@@ -38,8 +42,8 @@ async function launch(): Promise<Browser> {
     }
   }
   throw new Error(
-    "Could not start a Chromium browser. Install Google Chrome or Microsoft Edge, set DISCORD_VISUALISER_CHROME to a Chromium executable, " +
-      "or run `npx playwright install chromium`.\n" +
+    "Could not start a Chromium browser. Install Google Chrome or Microsoft Edge, set DISCORD_UI_CHROME to a Chromium executable, " +
+      "or run `npx discord-ui-mcp init` to download Playwright's Chromium.\n" +
       errors.join("\n"),
   );
 }

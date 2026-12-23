@@ -1,4 +1,4 @@
-discord-visualiser-mcp
+discord-ui-mcp
 Copyright (c) 2026 deluxejamie
 
 The source code in this repository is licensed under the MIT License (see
@@ -26,8 +26,9 @@ appearance. If you reuse this code outside that purpose, remove or replace them.
    src/render/modal.ts       CLOSE_ICON, WARNING_ICON, UPLOAD_ICON, RADIO, CHECK
 
 2. The gg sans and gg mono fonts. These are not included in this repository.
-   `npm run fetch-fonts` downloads them from Discord's web client into each
-   user's local cache, and they must not be committed or redistributed.
+   The `fetch-fonts` step (part of `npx discord-ui-mcp init`) downloads
+   them from Discord's web client into each user's local cache, and they must
+   not be committed or redistributed. They are not in the npm package either.
 
 3. Default avatars and custom emoji images, which are loaded at render time
    from Discord's CDN (cdn.discordapp.com) and are not included in this

@@ -4,6 +4,7 @@ import { partialEmojiUrl } from "./emoji.js";
 import { renderMarkdown, type RenderContext } from "./markdown.js";
 import { renderGallery } from "./gallery.js";
 import { renderFileCard } from "./files.js";
+import { spoilerBox } from "./spoiler.js";
 
 const LAUNCH_ICON =
   '<svg class="launch-icon" aria-hidden="true" role="img" width="16" height="16" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M15 2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0V4.41l-4.3 4.3a1 1 0 1 1-1.4-1.42L19.58 3H16a1 1 0 0 1-1-1Z"></path><path fill="currentColor" d="M5 2a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-6a1 1 0 1 0-2 0v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h6a1 1 0 1 0 0-2H5Z"></path></svg>';
@@ -152,7 +153,7 @@ function renderMenuItem(item: Component, mentions: MentionContext): string {
  * `open: true` its menu is drawn too; MESSAGE_LAYOUT_SCRIPT moves it out of any clipping parent.
  */
 export function renderOverflowMenu(c: Component, mentions: MentionContext): string {
-  const button = `<div class="button secondary overflow${c.disabled ? " disabled" : ""}"><div class="contents emoji-only"><div class="content">${DOTS_ICON}</div></div></div>`;
+  const button = `<div class="button secondary overflow"><div class="contents emoji-only"><div class="content">${DOTS_ICON}</div></div></div>`;
   let popout = "";
   if (c.open) {
     const groups = (c.groups ?? []).map((g) => {
@@ -217,6 +218,7 @@ function renderV2(c: Component, ctx: RenderContext, inContainer = false): string
       return `<div>${renderGallery(
         (c.items ?? []).map((i) => ({ url: mediaUrl(i.media?.url, ctx), description: i.description, spoiler: i.spoiler })),
         600,
+        ctx.revealSpoilers,
       )}</div>`;
     case ComponentType.Separator: {
       const large = c.spacing === 2 ? " large" : "";
@@ -228,14 +230,16 @@ function renderV2(c: Component, ctx: RenderContext, inContainer = false): string
       const name = url.startsWith("attachment://") ? url.slice("attachment://".length) : decodeURIComponent(url.split("/").pop()?.split("?")[0] ?? "file");
       const att = ctx.files?.[name];
       const size = typeof c.size === "number" ? c.size : att?.size;
-      return renderFileCard(typeof c.name === "string" ? c.name : name, size);
+      const card = renderFileCard(typeof c.name === "string" ? c.name : name, size);
+      return c.spoiler ? spoilerBox(card, ctx.revealSpoilers, "hide") : card;
     }
     case ComponentType.Collapsible:
       return renderCollapsible(c, ctx, inContainer);
     case ComponentType.Container: {
       const accent = cssColor(c.accent_color ?? undefined);
       const children = (c.components ?? []).map((k) => renderV2(k, ctx, true)).join("");
-      return `<div class="v2-container${accent ? " accent" : ""}${c.spoiler ? " spoiler" : ""}"${accent ? ` style="--accent:${accent}"` : ""}>${children}</div>`;
+      const box = `<div class="v2-container${accent ? " accent" : ""}"${accent ? ` style="--accent:${accent}"` : ""}>${children}</div>`;
+      return c.spoiler ? spoilerBox(box, ctx.revealSpoilers, "blur", "stretch") : box;
     }
     default:
       return "";
@@ -255,8 +259,9 @@ function renderThumbnail(c: Component, ctx: RenderContext): string {
   const w = c.media?.width;
   const h = c.media?.height;
   const square = !w || !h || w === h;
+  const img = `<img src="${esc(url)}" alt="${esc(c.description ?? "")}">`;
   const size = THUMBNAIL_SIZE_CLASS[c.size ?? 0] ?? THUMBNAIL_SIZE_CLASS[0];
-  return `<div class="v2-thumbnail ${size}${square ? " square" : ""}"><img src="${esc(url)}" alt="${esc(c.description ?? "")}"></div>`;
+  return `<div class="v2-thumbnail ${size}${square ? " square" : ""}">${c.spoiler ? spoilerBox(img, ctx.revealSpoilers) : img}</div>`;
 }
 
 /**
@@ -290,7 +295,7 @@ export function renderColorPicker(c: Component): string {
 
 /**
  * In-page script: sizes each section as Discord does, to its text's max-content width plus the
- * accessory and its 12px gap, rounded up (measured with 26-thumbnail-sizes).
+ * accessory and its 12px gap, rounded up (measured with 29-thumbnail-sizes).
  */
 export const SECTION_LAYOUT_SCRIPT = `
 for (const b of document.querySelectorAll('.v2-section-body')) {
@@ -304,8 +309,13 @@ for (const b of document.querySelectorAll('.v2-section-body')) {
   sizer.style.width = Math.ceil(w + (acc ? acc.getBoundingClientRect().width + 12 : 0)) + 'px';
   // Discord keeps 4px under an accessory that the text runs past.
   if (acc && t.getBoundingClientRect().height > acc.getBoundingClientRect().height) acc.style.marginBottom = '4px';
-}
-// Discord gives an expanded collapsible item's panel a whole-pixel height and clips the rest.
+}`;
+
+/**
+ * In-page script: gives an expanded collapsible item's panel a whole-pixel height and clips the
+ * rest, as Discord does. Must run after GALLERY_LAYOUT_SCRIPT, which changes the height of galleries.
+ */
+export const COLLAPSIBLE_LAYOUT_SCRIPT = `
 for (const p of document.querySelectorAll('.collapsible-body')) {
   p.style.height = Math.round(p.getBoundingClientRect().height) + 'px';
 }`;

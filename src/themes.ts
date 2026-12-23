@@ -31,7 +31,10 @@ export const TOKEN_DESCRIPTIONS = {
   "hl-function": "Syntax: function/title",
   "hl-string": "Syntax: string",
   "hl-comment": "Syntax: comment",
-  "spoiler-bg": "Hidden spoiler background",
+  "spoiler-bg": "Hidden spoiler background (text, media, files and containers)",
+  "spoiler-revealed-bg": "Revealed spoiler background (text, media, files and containers)",
+  "spoiler-warning-bg": "\"Spoiler\" pill on hidden media, files and containers",
+  "spoiler-warning-fg": "\"Spoiler\" pill text",
   "quote-bar": "Block quote bar",
   "bot-tag-bg": "APP tag background",
   "bot-tag-fg": "APP tag text",
@@ -106,6 +109,10 @@ const TABLE: Record<ThemeToken, [string, string, string, string]> = {
   "hl-string": ["#96dda9", "#73c48b", "#57af74", "#006734"],
   "hl-comment": ["#b3b3b9", "#999aa1", "#888991", "#696a73"],
   "spoiler-bg": ["#7d7e87", "#666770", "#595a63", "#8f9097"],
+  // The same in every base and colour theme.
+  "spoiler-revealed-bg": ["#97979f1f", "#97979f1f", "#97979f1f", "#97979f1f"],
+  "spoiler-warning-bg": ["#00000099", "#00000099", "#00000099", "#00000099"],
+  "spoiler-warning-fg": ["#e4e4e6", "#e4e4e6", "#e4e4e6", "#e4e4e6"],
   "quote-bar": ["#595a63", "#474851", "#383940", "#c5c6ca"],
   "bot-tag-bg": ["#5865f2", "#5865f2", "#5865f2", "#5865f2"],
   "bot-tag-fg": ["#ffffff", "#ffffff", "#ffffff", "#ffffff"],
@@ -192,7 +199,7 @@ export function themeInfo(name: string): { label: string; description: string; b
 export function themeTokens(name: string): ThemeTokens {
   if ((BUILTIN_THEMES as readonly string[]).includes(name)) return builtinTokens(name as BuiltinTheme);
   const p = PRESETS[name];
-  if (!p) throw new Error(`Unknown theme "${name}". Call list_themes for the theme names.`);
+  if (!p) throw new Error(`Unknown theme "${name}". Themes: ${THEME_NAMES.join(", ")}.`);
   const measured = { ...parsePresetTokens(p.tokens), ...parsePresetTokens(PRESET_MODAL_TOKENS[name] ?? "") } as Partial<ThemeTokens>;
   return {
     ...builtinTokens(p.base),

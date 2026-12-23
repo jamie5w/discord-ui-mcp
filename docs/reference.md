@@ -29,12 +29,12 @@ Each item can also have:
 | `locale` | `en-US` | Locale for dates and times, for example `en-GB`. |
 | `time_zone` | `UTC` | IANA time zone for timestamps. |
 | `now` | current time | ISO time to treat as now, for relative and "Today at" timestamps. |
-| `reveal_spoilers` | | Shows spoilered text. |
+| `reveal_spoilers` | | Shows every [spoiler](#spoilers) revealed. |
 | `context` | | What Discord would look up. See [Context](#context). |
-| `output_path` | | Also writes the PNG to this path. |
+| `output_path` | | Where to write the PNG. Default: a new file in `discord-ui-mcp/previews` in the system temp folder (or `DISCORD_UI_PREVIEW_DIR`). The result gives the path. |
 | `include_html` | | Also returns the HTML used to render, without the fonts. |
 
-An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to `output_path`.
+An image too large for MCP clients to show inline (over about 3.5 MB or 7680 px a side) is returned as a smaller preview, and the full image is written to the saved file.
 
 ## Modals
 
@@ -75,8 +75,6 @@ A text input in an action row (1) also renders, because Discord still accepts it
 }
 ```
 
-`validate` with `modal` checks the same modal without rendering it.
-
 ## Context
 
 `context` supplies the data Discord would fetch itself:
@@ -98,6 +96,7 @@ Anywhere an image URL goes (embed images, thumbnails and icons, media galleries,
 - **Legacy components:** action rows, every button style (with emoji, link icon, disabled), string selects (placeholder, selected option, or tags for several) and user, role, mentionable and channel selects with `default_values`.
 - **Modals:** title with app icon, the submission warning, text displays, labels with descriptions and required markers, short and paragraph text inputs (paragraphs grow with their value, as in Discord), every select type, file uploads, radio groups, checkbox groups, checkboxes, color pickers, error states, and the Cancel and Submit buttons.
 - **Components V2:** containers with accent colour, text displays, sections with button, thumbnail or overflow menu accessories, thumbnail sizes, media galleries (every 1 to 10 item layout), separators (both spacings, with or without a divider), files, collapsibles and overflow menus (closed, or opened with `open`).
+- **Spoilers:** see [Spoilers](#spoilers).
 
 ### Overflow menus, collapsibles and thumbnail sizes
 
@@ -125,6 +124,18 @@ These need the `IS_COMPONENTS_V2` flag (`32768`). They, and the Color Picker, ar
 }
 ```
 
+## Spoilers
+
+Spoilers are marked the way Discord's API marks them:
+
+| What | How |
+|---|---|
+| Text | `\|\|hidden\|\|` in any markdown |
+| Attachments (images, text files, other files) | A `filename` starting with `SPOILER_`, `is_spoiler: true`, or `flags` with `8` (IS_SPOILER) |
+| Components V2 | `spoiler: true` on a thumbnail, a media gallery item, a file or a container |
+
+Hidden media, files and containers are blurred behind a "Spoiler" label, as in Discord. A Components V2 file is hidden completely rather than blurred, which is also what Discord does. With `reveal_spoilers: true`, every spoiler in the image is shown revealed.
+
 ## Comparing themes and widths
 
 Pass several themes or widths and `render_messages` lays out one labelled panel per theme, with one row per width:
@@ -143,13 +154,9 @@ Pass several themes or widths and `render_messages` lays out one labelled panel 
 
 ## Validation
 
-The render tools report anything Discord would reject alongside the image. `validate` runs the same checks without rendering, which is faster. Pass exactly one of `message` or `modal`:
+Both tools check the payload against Discord's API limits and component rules, and list anything Discord would reject (errors) or that is allowed but probably not intended (warnings) next to the image.
 
-```json
-{ "message": { "content": "Hello", "flags": 64 } }
-```
-
-The result lists `errors` (Discord rejects the payload) and `warnings` (allowed, but probably not intended).
+Discord IDs (emoji, user, role, channel, SKU and others) must be JSON strings, as the Discord API and discord.js send them. Numbers are rejected, because JSON numbers lose precision above 2^53 and the preview would use the wrong ID.
 
 ## Themes
 
@@ -169,11 +176,13 @@ Start from any theme, colour themes included, and override colour tokens:
 { "theme": { "base": "dark", "tokens": { "bg-gradient": "linear-gradient(135deg, #ff0080, #7928ca)", "bg-overlay": "#000000b3" } } }
 ```
 
-Call `list_themes` with `theme` for one theme's token values, or with `include_tokens` for every theme's.
+The `tokens` description in the tool schema lists every token name. Each theme's values are in `src/themes.ts` (base themes) and `src/theme-presets.ts` (colour themes).
 
 ## Environment variables
 
 | Variable | Purpose |
 |---|---|
-| `DISCORD_VISUALISER_CHROME` | Path to the Chromium-based browser to render with. |
-| `DISCORD_VISUALISER_FONT_DIR` | Where `fetch-fonts` writes, and the server reads, Discord's fonts. Defaults to your user cache directory. |
+| `DISCORD_UI_CHROME` | Path to the Chromium-based browser to render with. |
+| `DISCORD_UI_FONT_DIR` | Where `fetch-fonts` writes, and the server reads, Discord's fonts. Defaults to your user cache directory. |
+
+The older `DISCORD_VISUALISER_*` names of these variables still work.

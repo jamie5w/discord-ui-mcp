@@ -55,6 +55,14 @@ describe("validateMessage", () => {
     const b = { type: 2, style: 1, label: "b", custom_id: "same" };
     expect(validateMessage({ components: [{ type: 1, components: [b, b] }] }).errors.some((e) => /unique/.test(e.message))).toBe(true);
   });
+
+  it("requires component ids to be unique, ignoring 0", () => {
+    const text = (id: number) => ({ type: 10, id, content: "a" });
+    const dup = validateMessage({ flags: 32768, components: [{ type: 17, components: [text(1), text(1)] }] }).errors;
+    expect(dup.some((e) => /Component id 1 is used 2 times/.test(e.message))).toBe(true);
+    const zero = validateMessage({ flags: 32768, components: [text(0), text(0), text(2)] }).errors;
+    expect(zero.some((e) => /Component id/.test(e.message))).toBe(false);
+  });
 });
 
 describe("validateMessage: overflow menus, collapsibles and thumbnail sizes", () => {
@@ -63,7 +71,7 @@ describe("validateMessage: overflow menus, collapsibles and thumbnail sizes", ()
   const v2 = (...components: unknown[]) => ({ flags: 32768, components }) as MessagePayload;
 
   it("accepts the new fixtures (written from Discord's docs)", async () => {
-    for (const f of ["24-overflow-menu", "25-collapsible", "26-thumbnail-sizes"]) {
+    for (const f of ["27-overflow-menu", "28-collapsible", "29-thumbnail-sizes"]) {
       const { input } = await loadFixture(f);
       expect(validateMessage(input.message).errors, f).toEqual([]);
     }

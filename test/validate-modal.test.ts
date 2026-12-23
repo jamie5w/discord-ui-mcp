@@ -59,6 +59,12 @@ describe("validateModal", () => {
     const t = { type: 4, custom_id: "same", style: 1 };
     expect(errorPaths(modal(label(t), label(t)))).toContain("components");
   });
+
+  it("rejects duplicate component ids", () => {
+    const t = (custom_id: string) => ({ type: 4, custom_id, style: 1 });
+    const messages = validateModal(modal(label(t("a"), { id: 5 }), label(t("b"), { id: 5 }))).errors.map((e) => e.message);
+    expect(messages.some((m) => /Component id 5 is used 2 times/.test(m))).toBe(true);
+  });
 });
 
 describe("validateModal: color pickers", () => {

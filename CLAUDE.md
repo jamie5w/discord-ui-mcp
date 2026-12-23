@@ -1,4 +1,4 @@
-# discord-visualiser-mcp: notes for AI agents
+# discord-ui-mcp: notes for AI agents
 
 A stdio MCP server that renders Discord messages (markdown, embeds, components, Components V2, interactions) to PNGs that match the Discord client. The renderer is HTML and CSS screenshotted in Chromium with Discord's own fonts.
 
@@ -9,6 +9,7 @@ A stdio MCP server that renders Discord messages (markdown, embeds, components, 
 ```sh
 npm run fetch-fonts      # Discord's gg sans / gg mono into the user cache (never into the repo)
 npm run build            # tsc -> dist/
+npm run setup            # the guided installer (src/cli.ts init) from source
 npm test                 # vitest: markdown, validation, matrix, and geometry against Discord measurements
 npm run render -- <outDir> [theme] [width] [filter...]   # every fixture to PNG + HTML
 npx tsx scripts/measure.ts <fixture> <selector...>       # renderer rects relative to the message <li>
@@ -31,6 +32,7 @@ node scripts/smoke.mjs <outDir>                          # end-to-end MCP client
 | Embeds; legacy and V2 components; galleries; files | `src/render/embed.ts`, `components.ts`, `gallery.ts`, `files.ts` |
 | Discord limits | `src/validate.ts` |
 | MCP tools and schemas | `src/index.ts` |
+| Command line entry (`init`, `doctor`, `fetch-fonts`, `serve`) | `src/cli.ts`; installer steps in `src/setup/` (client config paths in `clients.ts`) |
 | Modals (renderer, layout script) | `src/render/modal.ts`; CSS in `MODAL_CSS` in `styles.ts`; colour-theme modal tokens in `PRESET_MODAL_TOKENS` in `theme-presets.ts` |
 | Local image files (inlined as data URLs) | `src/render/local-files.ts` |
 | Fixtures | `test/fixtures/*.json` and `test/fixtures/modals/*.json`, loaded by `test/load-fixture.ts` |
@@ -101,7 +103,7 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 ### 7. Verify
 
 1. `npm test`. Every geometry case must be within 0.55px of Discord.
-2. `npm run render -- out ash 1264`, then compare the PNGs with screenshots of the same fixtures in Discord (use `zoom` on small regions). For a numeric check, use the `compare_images` tool.
+2. `npm run render -- out ash 1264`, then compare the PNGs with screenshots of the same fixtures in Discord (use `zoom` on small regions). For a numeric check, run `npm run compare -- <render.png> <screenshot.png> [diff.png]`.
 3. `npm run render -- out <colour-theme> 900 <filter>` for a couple of colour themes.
 4. `npm run build && node scripts/smoke.mjs out` for the end-to-end MCP check.
 5. Clean up: run `__dv.cleanup()` in the page, stop the interactions bot, and close any tab you opened.
@@ -122,6 +124,7 @@ Do this when Discord changes its look, or when a user reports a mismatch. Passin
 - **Modals that scroll.** Discord caps a modal at min(800px, the window less 56px top and bottom padding) and scrolls the body; the scrolling state adds 1px borders to the spacers and 12px body padding. The renderer draws the full height unscrolled, so for tall fixtures (01, 03, 04) the expected body rects are Discord's minus 13px. Measure modals in a tall window.
 - **Modal inputs.** Discord autofocuses a first legacy (action row) text input with a blurple border; the renderer shows no focus. Discord also remembers typed values in a modal until it is submitted, so reopen a fixture after Escape only if you haven't typed into it, or reload.
 - **Galleries.** Single images are rounded to whole pixels by the layout script. Square grids narrow the gallery only from 6 items up. Discord's media proxy can crop images a pixel differently; don't chase that.
+- **Spoilers.** Clicking a spoiler in Discord reveals it until the page reloads, so measure hidden spoilers first, and reload to hide them again. A spoilered V2 File component is hidden with `opacity: 0`; every other spoilered medium (images, thumbnails, file attachments, text previews, containers) is blurred 44px. A revealed spoiler's background (`spoiler-revealed-bg`) is only readable after clicking it.
 - **Time format.** en-GB pads hours ("05:46") and en-US does not ("5:46 AM"); fixtures render with en-GB and UTC, with "now" fixed at 2026-12-17T12:00Z.
-- **Overflow menus, collapsibles, color pickers** (fixtures 24-26, modals/06) were measured in Ash. Open a menu by clicking its button and dump `document.querySelector('[role="menu"]')`'s layer; the renderer draws it opened only with the display-only `open: true`. Colour themes' `menu-bg` is in `PRESET_MODAL_TOKENS`.
+- **Overflow menus, collapsibles, color pickers** (fixtures 27-29, modals/06) were measured in Ash. Open a menu by clicking its button and dump `document.querySelector('[role="menu"]')`'s layer; the renderer draws it opened only with the display-only `open: true`. Colour themes' `menu-bg` is in `PRESET_MODAL_TOKENS`.
 - **Colour theme gradients** span the Discord window; the renderer spans them over the image. That is intentional, not a bug.
